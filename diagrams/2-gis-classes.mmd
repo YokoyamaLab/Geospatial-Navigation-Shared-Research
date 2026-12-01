@@ -1,0 +1,88 @@
+classDiagram
+  direction TB
+  class GeoPipeline {
+    +prepare(region)
+    +create_base_map(name, Query) GraphDataset
+    +drop(name)
+  }
+  class DataSource {
+    <<interface>>
+    +fetch(region) path
+  }
+  class OsmSource {
+    -extract_url : Geofabrik .osm.pbf URL
+  }
+  class Translator {
+    <<interface>>
+    +translate(path) RawDataset
+  }
+  class OsmGraphTranslator {
+    -tag_rules : TagRules
+  }
+  class RawStore {
+    <<interface>>
+    +save(name, RawDataset)
+    +load(name) RawDataset
+    +query(Query) RawDataset
+    +remove(name)
+  }
+  class JsonRawStore {
+    -folder : path
+  }
+  class HttpRawStore {
+    <<planned>>
+    -server_url : url
+  }
+  class Query {
+    +dataset : string
+    +area : bbox or polygon
+    +edge_kinds : set
+    +largest_component : bool
+  }
+  class RawDataset {
+    <<abstract>>
+    +name : string
+    +source : string
+    +created_at : date
+    +features : list~RawFeature~
+  }
+  class GraphDataset {
+    +nodes() list~NodeFeature~
+    +edges() list~EdgeFeature~
+    +out_edges(node_id) list~EdgeFeature~
+  }
+  class RawFeature {
+    <<abstract>>
+    +id : int64
+    +osm_id : int64
+  }
+  class NodeFeature {
+    +lat : double
+    +lon : double
+    +kinds : PARKING, BIKE_PARKING, STATION
+  }
+  class EdgeFeature {
+    +from : node id
+    +to : node id
+    +kind : ROAD, MOTORWAY, RAIL, FOOTWAY
+    +length_m : float
+    +maxspeed_kmh : float
+    +oneway : bool
+  }
+
+  GeoPipeline o-- DataSource
+  GeoPipeline o-- Translator
+  GeoPipeline --> RawStore
+  DataSource <|.. OsmSource
+  Translator <|.. OsmGraphTranslator
+  RawStore <|.. JsonRawStore
+  RawStore <|.. HttpRawStore
+  DataSource ..> Translator : source file
+  Translator ..> RawDataset : «create»
+  RawStore o-- "*" RawDataset
+  RawStore ..> Query : answers
+  RawDataset <|-- GraphDataset
+  RawDataset *-- "*" RawFeature
+  RawFeature <|-- NodeFeature
+  RawFeature <|-- EdgeFeature
+  note for Query "Its result is the base map: a piece of a stored dataset, e.g. Tokyo out of Kanto"

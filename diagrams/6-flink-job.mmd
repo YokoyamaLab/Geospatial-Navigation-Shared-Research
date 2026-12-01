@@ -1,0 +1,21 @@
+flowchart LR
+  EPF[("Episode file<br/>tasks, congestion, incidents")]
+
+  subgraph JOB["Flink job · Java 17 · one java -jar"]
+    IN["Read events<br/>episode file + reports from C++"]
+    AG["Agenda<br/>events sorted by step"]
+    CLK["Clock<br/>next step once C++ is done"]
+  end
+
+  SIM["Simulation · C++"]
+  LOG[("Event log")]
+
+  EPF --> IN
+  IN --> AG
+  AG --> CLK
+  CLK -->|"execute step t"| SIM
+  SIM -->|"done(t) + future events"| IN
+  AG -.-> LOG
+
+  classDef java fill:#fdf0e6,stroke:#e8710a,stroke-width:2px;
+  class IN,AG,CLK java;

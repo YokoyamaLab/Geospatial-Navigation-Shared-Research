@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  participant X as ExperimentRunner
+  participant G as GeoPipeline
+  participant D as RawStore (disk)
+  participant O as OSM (Geofabrik)
+  X->>G: prepare("Kanto")
+  G->>D: Kanto dataset already there?
+  opt first time only
+    G->>O: download kanto-latest.osm.pbf
+    G->>G: translate into a graph dataset
+    G->>D: save Kanto dataset (GeoJSON)
+  end
+  X->>G: create_base_map("tokyo", Tokyo query)
+  G->>D: query(Tokyo area)
+  D-->>X: Tokyo base map (GeoJSON), reused by every scenario
+  Note over X: run every scenario on "tokyo"
+  X->>G: drop("tokyo")
+  Note over G,D: the Kanto dataset stays for the next campaign

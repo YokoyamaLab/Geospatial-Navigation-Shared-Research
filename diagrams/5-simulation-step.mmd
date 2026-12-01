@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  participant F as Apache Flink (Java)<br/>agenda + clock
+  participant E as SimulationEngine (C++)
+  participant W as Physical environment<br/>(WorldState)
+  participant M as Method
+  F->>E: execute step t: events due at t
+  E->>W: apply them (new tasks, congestion, added or closed edges)
+  E->>M: decide for step t
+  M->>W: read the current state (read-only)
+  M-->>E: actions (assign, move, transfer)
+  E->>W: move agents, update edge loads
+  E->>F: done(t) + future events (e.g. agent 12 arrives at step t+40)
+  F->>F: put future events in the agenda, move to step t+1

@@ -1,0 +1,46 @@
+flowchart TB
+  OSM[("OpenStreetMap<br/>Kanto .osm.pbf")]
+
+  subgraph GIS["GIS · C++ · prepares the map once"]
+    SRC["«port» DataSource<br/>1. retrieve the source data"]
+    TR["«port» Translator<br/>2. translate into a graph"]
+    RS["«port» RawStore<br/>datasets saved as GeoJSON"]
+    BM["Base map, e.g. Tokyo<br/>3. query result, file never changes"]
+  end
+
+  subgraph FL["Apache Flink · Java · simulation clock"]
+    direction LR
+    AG["Agenda<br/>every event, sorted by step"]
+    CLK["Clock<br/>orders: execute step t"]
+  end
+
+  subgraph SIM["Simulation · C++ (methods in C++ or Python)"]
+    ENG["SimulationEngine<br/>executes the ordered step"]
+    WS["Physical environment<br/>changes every step"]
+    MP["«port» Method<br/>ALMAA, DMAS, …"]
+  end
+
+  EPF[("Episode file<br/>planned events")]
+  LOG[("Event log<br/>results, replay")]
+
+  OSM --> SRC
+  SRC --> TR
+  TR --> RS
+  RS -->|"query(area)"| BM
+  BM -->|"copied at start"| WS
+  EPF --> AG
+  AG --> CLK
+  CLK ==>|"1. execute step t"| ENG
+  ENG ==>|"2. done(t) + future events"| AG
+  ENG -->|"edges, congestion, agents"| WS
+  WS -->|"read-only"| MP
+  MP -->|"actions"| ENG
+  AG -.-> LOG
+
+  classDef port fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px;
+  classDef java fill:#fdf0e6,stroke:#e8710a,stroke-width:2px;
+  classDef env fill:#e6f4ea,stroke:#1e8e3e,stroke-width:2px;
+  class SRC,TR,RS,MP port;
+  class AG,CLK java;
+  class WS env;
+  style FL fill:#fff7f0,stroke:#e8710a,stroke-width:2px
