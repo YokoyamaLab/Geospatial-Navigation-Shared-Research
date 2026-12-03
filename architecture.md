@@ -477,16 +477,3 @@ Each of these additions fits in one or two files, without touching the core.
 4. Pass the contract test suite shared by all methods.
 
 The same principle applies inside a method. The slides fix the boundary "takes a set of candidates, returns the next (a, p)", where a is the next agent and p the drop-off point. This becomes a `TransferSelector` port, with one implementation per criterion: nearest, fastest, lower bound, lookahead.
-
-## Open points
-
-- [ ] Query area: a bounding box, or an administrative polygon taken from OSM (e.g. Tokyo's 23 wards)? Edges crossing it: drop them or keep them?
-- [ ] File size: a whole region in GeoJSON is large. Compress it (`.geojson.gz`) or split it by area?
-- [ ] GIS server: where will it run, and who can query it?
-- [ ] When to delete a base map: an explicit `drop` at the end of the campaign, or automatically when no scenario uses it any more?
-- [ ] Lockstep costs one round trip per step on localhost. If episodes have very many steps, should one order cover several steps?
-- [ ] Should the simulation check that a move is physically possible (a car on a rail edge), or trust the methods?
-- [ ] Partial information: the paper's manager only learns events when they arrive. Does each method limit what it reads itself, or should the read-only view hide part of the state?
-- [ ] The name "OE" still means two things: in the slides, an agent type's travel area; in the repo (`OperableEnvironment`), an agent's cost matrix. Proposal: `OperableEnv` and `LocalCostMatrix`.
-- [ ] Small-motorbike parking: the slides cite `bicycle_parking`, but OSM also has `amenity=motorcycle_parking`. Keep one or both?
-- [ ] Users' walking rules (distance × 1.3 ÷ 80 m/min, 500 m max): in the simulation, as physical walking time, or in each method?
