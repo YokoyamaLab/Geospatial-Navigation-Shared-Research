@@ -1,5 +1,5 @@
 // Relation tests: each block checks two functions of graph.cpp working together.
-#include "geospatial/structure/graph.hpp"
+#include "Structures/graph.hpp"
 #include "test_support.hpp"
 
 #include <random>

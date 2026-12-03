@@ -1,5 +1,5 @@
-#ifndef GEOSPATIAL_STRUCTURE_GRAPH_HPP
-#define GEOSPATIAL_STRUCTURE_GRAPH_HPP
+#ifndef STRUCTURES_GRAPH_HPP
+#define STRUCTURES_GRAPH_HPP
 
 #include <cstdint>
 #include <map>
@@ -124,4 +124,4 @@ private:
 
 }  // namespace geospatial
 
-#endif  // GEOSPATIAL_STRUCTURE_GRAPH_HPP
+#endif  // STRUCTURES_GRAPH_HPP

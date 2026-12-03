@@ -1,5 +1,5 @@
 // Unit tests: one block per function of graph.cpp.
-#include "geospatial/structure/graph.hpp"
+#include "Structures/graph.hpp"
 #include "test_support.hpp"
 
 #include <stdexcept>

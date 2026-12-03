@@ -1,6 +1,6 @@
 # graph — directed graph of the OSM data
 
-Code: `src/geospatial/structure/graph.hpp/.cpp` · Tests: `test/geospatial/structure/graph_unit_test.cpp`, `graph_relation_test.cpp`
+Code: `src/Structures/graph.hpp/.cpp` · Tests: `tests/Structures/graph/graph_unit_test.cpp`, `graph_relation_test.cpp`
 
 ## What it is
 

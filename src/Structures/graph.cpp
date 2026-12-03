@@ -1,4 +1,4 @@
-#include "geospatial/structure/graph.hpp"
+#include "Structures/graph.hpp"
 
 #include <stdexcept>
 #include <utility>

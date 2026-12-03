@@ -1,34 +1,114 @@
 # System Architecture (UML) — GIS focus (OSM)
 
 > **Using these diagrams elsewhere.** Every diagram below is plain [Mermaid](https://mermaid.js.org) code.
-> - **GitHub / GitLab**: commit this file (e.g. `docs/system/architecture.md`); the ```` ```mermaid ```` blocks render automatically.
+> - **GitHub / GitLab**: this file sits at the root of the repo; the ```` ```mermaid ```` blocks render automatically.
 > - **Mermaid Live Editor** ([mermaid.live](https://mermaid.live)): paste one block to edit it visually and export PNG/SVG.
 > - **draw.io / diagrams.net**: *Arrange > Insert > Advanced > Mermaid*, then paste a block.
 > - **VS Code**: the *Markdown Preview Mermaid Support* extension previews this file.
 
 ## In one minute
 
-The system has four parts. Each has one job and one language:
+The system has five parts. Each has one job and one language:
 
-| Part | Language | Job |
-| --- | --- | --- |
-| GIS | C++ | Downloads the map data of a region (e.g. Kanto), translates it into a graph, stores it, and cuts out the area an experiment needs (e.g. Tokyo). |
-| Simulation | C++ | Plays the physical world: agents move, tasks appear, roads get congested. |
-| Event stream | Java, with Apache Flink | Keeps the simulation's clock: holds every event in time order and tells the C++ which step to execute next. |
-| Methods | C++ or Python | The research (ALMAA, DMAS, …): see what happens and decide what the agents do. |
+| Part | Folder | Language | Job |
+| --- | --- | --- | --- |
+| Structures | `src/Structures` | C++ | The data structures every part shares. Today: the directed graph that holds all OSM data. |
+| GIS | `src/GIS` | C++ | Downloads the map data of a region (e.g. Kanto), translates it into a graph, stores it, and cuts out the area an experiment needs (e.g. Tokyo). |
+| Simulation | `src/Simulation` | C++ | Plays the physical world: agents move, tasks appear, roads get congested. |
+| Event stream | — | Java, with Apache Flink | Keeps the simulation's clock: holds every event in time order and tells the C++ which step to execute next. |
+| Methods | `src/Methods` | C++ or Python | The research (ALMAA, DMAS, …): see what happens and decide what the agents do. |
 
 The parts talk through small, fixed contracts, so any part can be replaced without touching the others.
 
 Words used in this doc:
 
-- **Dataset**: a region translated into our structure (a graph for OSM data), made of features (nodes and edges) and stored as GeoJSON.
-- **Base map**: the environment an experiment starts from, i.e. the piece of a dataset returned by a query (e.g. Tokyo out of Kanto). The file never changes; each run works on its own copy.
-- **Physical environment**: the simulation's copy of the base map during an episode, i.e. the truth. It changes at every step: added or closed edges, congestion, agent positions. Only the simulation writes it; methods read it.
-- **Overlay**: how the physical environment stores the changes of one episode, on top of the base map.
+- **Graph**: the directed graph of `src/Structures`: nodes, edges and every OSM datum (tags, metadata, ways, relations). See [explainations/Structures/graph.md](explainations/Structures/graph.md).
+- **Region**: a whole OSM extract (e.g. Kanto) translated into a graph, every OSM datum kept. Stored in `data/regions/`.
+- **Area (base map)**: the environment an experiment starts from, i.e. the piece of a region returned by a query (e.g. Tokyo out of Kanto). Stored in `data/area/`, named after its query. The file never changes.
+- **Physical environment**: a lighter structure built from the area's graph, keeping only the nodes, edges and fields the experiment needs, as typed values (e.g. a speed limit as a number). During an episode it is the truth: it changes at every step (added or closed edges, congestion, agent positions). Only the simulation writes it; methods read it.
+- **Overlay**: how the physical environment stores the changes of one episode, on top of the area it was built from.
 - **Episode**: one complete run, fixed in advance by (city, scenario, seed) and replayed identically for every method.
 - **Step**: the unit of simulated time. Every event carries the step at which it happens.
 - **OE (operable environment)**: the part of the map one agent type can use. Each method computes its own.
 - **Port and adapter**: an interface (port) and one implementation of it (adapter), e.g. `DataSource` and `OsmSource`.
+
+## Repository layout
+
+```
+architecture.md        this file: explains the whole project
+CMakeLists.txt         builds the code, main and the tests
+main.cpp               entry point: launches tests, data processing and simulations
+data/                  data used or produced, by type
+  OSM/                 source extracts, e.g. kanto.pbf
+  regions/             whole regions translated into a graph, e.g. kanto.json
+  area/                areas cut out by a query, e.g. Area12345.json
+src/                   code, one folder per module
+  Structures/          graph.hpp, graph.cpp
+  GIS/
+  Simulation/
+  Methods/
+  EventLogsMetricsAnalytics/
+tests/                 same module folders as src/
+  test_support.hpp     CHECK macros shared by every test
+  Structures/graph/    graph_unit_test.cpp, graph_relation_test.cpp
+explainations/         same module folders as src/: one .md per component
+  diagrams/            diagram sources (.mmd) and images
+  Structures/          graph.md
+```
+
+| Module | Role |
+| --- | --- |
+| `Structures` | Data structures shared by every module. Today: the graph. |
+| `GIS` | Retrieval, translation, storage and query of geospatial data. |
+| `Simulation` | The physical world during an episode. |
+| `Methods` | The research methods (ALMAA, DMAS, …). |
+| `EventLogsMetricsAnalytics` | Event logs, metrics and analytics of the runs. |
+
+Rules for every module:
+
+- Its code, tests and explanations sit in folders of the same name under `src/`, `tests/` and `explainations/`.
+- Before writing a function, fix its inputs and outputs. A one-line comment above it says what it does and what it returns.
+- Tests: a unit test for every function, a relation test for every pair of functions working together, end-to-end tests for every module, and system tests for the whole project.
+- Tests carry the CTest labels `<module>;<level>` (levels: `unit`, `relation`, `e2e`), so the tests of one module run on their own, e.g. on that module's branch.
+- The code stays as simple as possible.
+
+## Build, run and test
+
+Needs CMake 3.20 or later and a C++20 compiler. From the root of the repo:
+
+```
+cmake -S . -B build
+cmake --build build
+build\Debug\main.exe tests structures
+```
+
+On Linux or macOS, the last line is `./build/main tests structures`.
+
+`main` is the entry point of the project:
+
+| Command | Does |
+| --- | --- |
+| `main` | Shows the menu, then asks `<category> <action>` |
+| `main help` | Shows the menu only |
+| `main tests all` | Runs every test |
+| `main tests structures` | Runs every test of `Structures` |
+| `main tests structures-unit`, `main tests structures-relation` | Runs one level only |
+| `main processing …`, `main simulation …` | Nothing yet |
+
+- **Add an action:** one line in `print_menu()` and one `if` in the function of its category (`tests`, `processing` or `simulation`) in `main.cpp`.
+- **Add a test file:** one block in `CMakeLists.txt` (`add_executable`, `target_link_libraries`, `add_test`, labels).
+- **Run CTest directly:** `ctest --test-dir build -C Debug -L structures` (`-C Debug` is needed with Visual Studio).
+
+## Status
+
+| Part | State |
+| --- | --- |
+| `Structures`: graph | Built and tested (unit and relation tests) |
+| `main.cpp` | Built: runs the tests; processing and simulation actions come with their modules |
+| GIS: translator | Shape defined: `Translator::translate(Graph) → Graph`, one class per source. An OSM example exists, not yet in the repo |
+| GIS: retrieval, storage, query | Planned |
+| Physical environment | Planned: a lighter structure built from the graph |
+| Simulation, event stream, methods | Planned, as described below |
 
 ## Principle
 
@@ -39,26 +119,26 @@ The GIS has four steps:
 | Step | Role | Port (interface) | First adapter |
 | --- | --- | --- | --- |
 | Retrieval | Download the source data of a region (e.g. Kanto) | `DataSource` | `OsmSource`: Geofabrik `.osm.pbf` extract |
-| Translation | Turn the source data into our structure, with the geospatial information we need | `Translator` | `OsmGraphTranslator`: OSM tags → graph |
-| Storage | Keep each translated dataset and answer queries | `RawStore` | `JsonRawStore`: GeoJSON files; later `HttpRawStore` on a server |
-| Query | Cut out the area of an experiment: the base map | None: a `Query` object | — |
+| Translation | Add the data of one source to the graph | `Translator`: takes a `Graph`, returns it processed | `OsmTranslator`: every OSM node, way and relation, with all tags and metadata |
+| Storage | Keep each translated region and answer queries | `RawStore` | `JsonRawStore`: files in `data/regions/` and `data/area/`; later `HttpRawStore` on a server |
+| Query | Cut out the area of an experiment (base map) | None: a `Query` object | — |
 
-There are **two translation levels**. In the GIS: OSM data → a graph dataset. Inside each method: the method may translate what it reads into its own structure (OEs and cost matrix for ALMAA, POI graph for DMAS); that stays inside the method. The GIS knows neither the simulation nor the methods.
+There are **two translation levels**. In the GIS: source data → the `Graph`. Inside each method: the method may translate what it reads into its own structure (OEs and cost matrix for ALMAA, POI graph for DMAS); that stays inside the method. The GIS knows neither the simulation nor the methods.
 
 ### What we keep from the ConflictualMAS repo
 
 We keep these ideas, rewritten cleanly:
 
-- Reading `.pbf` files with libosmium, which becomes `OsmSource` + `OsmGraphTranslator`.
-- The JSON graph cache (`GeoBoxManager`), which becomes `JsonRawStore`: datasets stay in JSON.
+- Reading `.pbf` files with libosmium, which becomes `OsmSource` + `OsmTranslator`.
+- The JSON graph cache (`GeoBoxManager`), which becomes `JsonRawStore`: regions and areas stay in JSON.
 - Path searches (incremental Dijkstra, time-dependent A* with BPR), which become small helpers on the graph and the simulation's cost functions.
 - Episodes generated in advance and replayed for every method (`EventStream.hpp`, `Episode.hpp`), which become the episode file replayed by Flink.
 
 We redo:
 
 - `MyHandler` (`Box.hpp`) reads, filters and builds the graph all at once. We split it into source, translator and store.
-- `MyData` keeps no tags (road type, `maxspeed`, `oneway`) and its graph is undirected. The `is_valid_way_type` filter keeps only `highway`: no railways. The per-agent-type OEs from the slides cannot be derived from it.
-- The absolute paths `C:\ConflictualMAS` in `main.cpp` move to configuration.
+- `MyData` keeps no tags (road type, `maxspeed`, `oneway`) and its graph is undirected. The `is_valid_way_type` filter keeps only `highway`: no railways. The per-agent-type OEs from the slides cannot be derived from it. It is replaced by the `Graph` of `src/Structures`: directed, with every OSM datum, railways included.
+- The absolute paths `C:\ConflictualMAS` of the old `main.cpp` are gone: the new `main.cpp` gets its build folder from CMake; data paths will come from the configuration.
 
 This doc sticks to OSM. Flickr, used by DMAS, will later be one more `DataSource` and `Translator`.
 
@@ -73,8 +153,8 @@ flowchart TB
   subgraph GIS["GIS · C++ · prepares the map once"]
     SRC["«port» DataSource<br/>1. retrieve the source data"]
     TR["«port» Translator<br/>2. translate into a graph"]
-    RS["«port» RawStore<br/>datasets saved as GeoJSON"]
-    BM["Base map, e.g. Tokyo<br/>3. query result, file never changes"]
+    RS["«port» RawStore<br/>regions and areas saved"]
+    BM["Area (base map), e.g. Tokyo<br/>3. query result, file never changes"]
   end
 
   subgraph FL["Apache Flink · Java · simulation clock"]
@@ -96,7 +176,7 @@ flowchart TB
   SRC --> TR
   TR --> RS
   RS -->|"query(area)"| BM
-  BM -->|"copied at start"| WS
+  BM -->|"built from it at start"| WS
   EPF --> AG
   AG --> CLK
   CLK ==>|"1. execute step t"| ENG
@@ -115,24 +195,25 @@ flowchart TB
   style FL fill:#fff7f0,stroke:#e8710a,stroke-width:2px
 ```
 
-- **GIS, once:** retrieve the OSM data, translate it into a graph, store it as GeoJSON; a query then cuts out the base map. The base map file never changes.
+- **GIS, once:** retrieve the OSM data, translate it into a graph, store it as a region; a query then cuts out the area (base map), whose file never changes.
 - **Flink is the clock:** (1) it orders the simulation to execute step t; (2) the simulation answers when done, with the events it has planned for later steps.
-- **The physical environment** (in green) starts as a copy of the base map and changes at every step: added or closed edges, congestion, agent moves. Only the `SimulationEngine` writes it.
+- **The physical environment** (in green) is built from the area at the start of a run, with only what the experiment needs, then changes at every step: added or closed edges, congestion, agent moves. Only the `SimulationEngine` writes it.
 - **The method sits inside the simulation:** it reads the physical environment (read-only) and sends actions to the engine. How it represents the world internally is its own business.
 - **Event log:** Flink keeps every event, for the results and for replay.
 
-An `ExperimentRunner` reads the scenario config and plugs in the right adapters: which dataset, which base map, which method. It is the only place that knows everyone.
+An `ExperimentRunner` reads the scenario config and plugs in the right adapters: which region, which area, which method. It is the only place that knows everyone.
 
 ## GIS focus — classes
 
-Read the diagram from top to bottom: a source is retrieved, translated into our structure, stored, then queried. One example only: OSM.
+Read the diagram from top to bottom: a source is retrieved, translated into the graph, stored, then queried. One example only: OSM. Only the graph is built today; the classes marked «planned» are not.
 
 ```mermaid
 classDiagram
   direction TB
   class GeoPipeline {
+    <<planned>>
     +prepare(region)
-    +create_base_map(name, Query) GraphDataset
+    +create_area(name, Query) Graph
     +drop(name)
   }
   class DataSource {
@@ -140,23 +221,25 @@ classDiagram
     +fetch(region) path
   }
   class OsmSource {
+    <<planned>>
     -extract_url : Geofabrik .osm.pbf URL
   }
   class Translator {
     <<interface>>
-    +translate(path) RawDataset
+    +translate(Graph) Graph
   }
-  class OsmGraphTranslator {
-    -tag_rules : TagRules
+  class OsmTranslator {
+    -source : path
   }
   class RawStore {
     <<interface>>
-    +save(name, RawDataset)
-    +load(name) RawDataset
-    +query(Query) RawDataset
+    +save(name, Graph)
+    +load(name) Graph
+    +query(Query) Graph
     +remove(name)
   }
   class JsonRawStore {
+    <<planned>>
     -folder : path
   }
   class HttpRawStore {
@@ -164,65 +247,55 @@ classDiagram
     -server_url : url
   }
   class Query {
-    +dataset : string
+    <<planned>>
+    +region : string
     +area : bbox or polygon
-    +edge_kinds : set
-    +largest_component : bool
   }
-  class RawDataset {
-    <<abstract>>
-    +name : string
-    +source : string
-    +created_at : date
-    +features : list~RawFeature~
+  class Graph {
+    +add_node(lat, lon, osm) id
+    +add_edge(source, target, length_m, osm_way_id) id
+    +node(id) Node
+    +edge(id) Edge
+    +way_of(edge_id) OsmWay
+    +ways : OSM id to OsmWay
+    +relations : OSM id to OsmRelation
   }
-  class GraphDataset {
-    +nodes() list~NodeFeature~
-    +edges() list~EdgeFeature~
-    +out_edges(node_id) list~EdgeFeature~
+  class Node {
+    +id
+    +out_edges : list of Edge pointers
+    +lat, lon
+    +osm : OsmData
   }
-  class RawFeature {
-    <<abstract>>
-    +id : int64
-    +osm_id : int64
-  }
-  class NodeFeature {
-    +lat : double
-    +lon : double
-    +kinds : PARKING, BIKE_PARKING, STATION
-  }
-  class EdgeFeature {
-    +from : node id
-    +to : node id
-    +kind : ROAD, MOTORWAY, RAIL, FOOTWAY
-    +length_m : float
-    +maxspeed_kmh : float
-    +oneway : bool
+  class Edge {
+    +id
+    +target : Node pointer
+    +length_m
+    +osm_way_id
   }
 
   GeoPipeline o-- DataSource
   GeoPipeline o-- Translator
   GeoPipeline --> RawStore
   DataSource <|.. OsmSource
-  Translator <|.. OsmGraphTranslator
+  Translator <|.. OsmTranslator
   RawStore <|.. JsonRawStore
   RawStore <|.. HttpRawStore
   DataSource ..> Translator : source file
-  Translator ..> RawDataset : «create»
-  RawStore o-- "*" RawDataset
+  Translator ..> Graph : processes
+  RawStore o-- "*" Graph
   RawStore ..> Query : answers
-  RawDataset <|-- GraphDataset
-  RawDataset *-- "*" RawFeature
-  RawFeature <|-- NodeFeature
-  RawFeature <|-- EdgeFeature
-  note for Query "Its result is the base map: a piece of a stored dataset, e.g. Tokyo out of Kanto"
+  Graph *-- "*" Node
+  Graph *-- "*" Edge
+  Node --> Edge : out_edges
+  Edge --> Node : target
+  note for Query "Its result is an area (base map): a piece of a stored region, e.g. Tokyo out of Kanto"
 ```
 
-- `DataSource` retrieves the source data of one data type. `OsmSource` downloads the region's `.osm.pbf` extract from Geofabrik, once.
-- `Translator` turns that file into our structure, with the geospatial information we need. `OsmGraphTranslator` reads the OSM elements with libosmium and builds a `GraphDataset`, following the tag rules below.
-- `RawDataset` is a translated dataset built on one structure; for OSM, a `GraphDataset`. It is made of `RawFeature`s: `NodeFeature`s (points) and `EdgeFeature`s (road or rail segments).
-- `RawStore` saves datasets and answers `Query`s. `JsonRawStore` keeps them as GeoJSON files; `HttpRawStore` will do the same through a server.
-- `GeoPipeline` chains it all: `prepare` (retrieve, translate, save), `create_base_map` (query), `drop` (delete).
+- `DataSource` (planned) retrieves the source file of one data type. `OsmSource` downloads the region's `.osm.pbf` extract from Geofabrik, once.
+- `Translator` takes a `Graph` and returns it processed with the data of one source; the settings of the source (file path, …) go in its constructor. `OsmTranslator` adds every OSM node, way and relation, with all tags and metadata. A Flickr translator will be one more class with the same shape.
+- `Graph` (built, `src/Structures`) holds the nodes and edges, linked by pointers, and every OSM datum. See [explainations/Structures/graph.md](explainations/Structures/graph.md).
+- `RawStore` (planned) saves regions and areas and answers `Query`s: `JsonRawStore` as files in `data/regions/` and `data/area/`, `HttpRawStore` later through a server.
+- `GeoPipeline` (planned) chains it all: `prepare` (retrieve, translate, save the region), `create_area` (query), `drop` (delete an area).
 
 How to read the arrows: dashed with a hollow triangle = implements an interface; solid with a hollow triangle = is a kind of; filled diamond = is made of; hollow diamond = holds; dashed arrow = uses or creates.
 
@@ -230,58 +303,35 @@ How to read the arrows: dashed with a hollow triangle = implements an interface;
 
 | Data | Format | Where (example) | Kept |
 | --- | --- | --- | --- |
-| Source data | `.osm.pbf`, OSM's compressed binary format | `data/sources/osm/kanto-latest.osm.pbf` | Until a fresh download is wanted |
-| Dataset | GeoJSON, one file per dataset | `data/datasets/osm_kanto.geojson` | Until the source or the tag rules change |
-| Base map | Same GeoJSON, only the queried area | `data/basemaps/tokyo.geojson` | During the campaign, then deleted |
-| Loaded graph | `GraphDataset` in C++ (adjacency lists) | Memory of the running simulation | One run |
-| Overlay | C++ structures in `WorldState` | Memory | One episode |
+| Source data | `.osm.pbf`, OSM's compressed binary format | `data/OSM/kanto.pbf` | Until a fresh download is wanted |
+| Region | JSON, to define with the storage step | `data/regions/kanto.json` | Until a newer OSM extract is used |
+| Area (base map) | Same format, only the queried area | `data/area/Area12345.json`, named after its query | During the campaign, then deleted |
+| Loaded graph | `Graph` in C++ (`src/Structures`) | Memory of the running program | One run |
+| Physical environment and overlay | C++ structures (planned) | Memory | One episode |
 
-GeoJSON is plain JSON, like the repo's cache today, and it is a standard: QGIS or any web map opens it directly. Each `RawFeature` is one GeoJSON feature, a geometry plus properties. Coordinates are written [longitude, latitude].
-
-```json
-{
-  "type": "FeatureCollection",
-  "dataset": { "name": "osm_kanto", "source": "kanto-latest.osm.pbf",
-               "created_at": "2026-12-01", "tag_rules_version": 1 },
-  "features": [
-    { "type": "Feature", "id": "n1",
-      "geometry": { "type": "Point", "coordinates": [139.7671, 35.6812] },
-      "properties": { "feature": "node", "osm_id": 1234567, "kinds": ["STATION"] } },
-    { "type": "Feature", "id": "e1",
-      "geometry": { "type": "LineString",
-                    "coordinates": [[139.7671, 35.6812], [139.7690, 35.6801]] },
-      "properties": { "feature": "edge", "osm_id": 7654321, "from": "n1", "to": "n2",
-                      "kind": "ROAD", "length_m": 212.4, "maxspeed_kmh": 40,
-                      "oneway": false } }
-  ]
-}
-```
-
-A whole region makes a large file. If it gets too big, compress it (`.geojson.gz`); the format stays the same.
+The file format is not fixed yet: it will be defined with the storage step, and it must keep everything the graph holds. GeoJSON is a candidate: it is plain JSON, a standard, and QGIS or any web map opens it directly (coordinates are written [longitude, latitude]). A whole region makes a large file; it can be compressed (`.gz`) without changing the format.
 
 ### Queries, locally or on a server
 
-A query is a small JSON object. The same query works on a local folder today and on a server later, because both stores implement `RawStore`.
+A query is a small JSON object. The same query will work on a local folder and on a server, because both stores implement `RawStore`. Its fields will be fixed with the query module; at least:
 
 ```json
 {
-  "dataset": "osm_kanto",
-  "area": { "bbox": [139.56, 35.52, 139.92, 35.82] },
-  "edge_kinds": ["ROAD", "MOTORWAY", "RAIL", "FOOTWAY"],
-  "largest_component": true
+  "region": "kanto",
+  "area": { "bbox": [139.56, 35.52, 139.92, 35.82] }
 }
 ```
 
 - The box above is roughly Tokyo's 23 wards, as [west, south, east, north].
-- **Locally**, `JsonRawStore.query` reads the dataset file, keeps the features inside the area and returns them as a new GeoJSON: the base map.
-- **On a server**, `HttpRawStore` sends the same JSON to the GIS server (for example `POST /query`) and receives the base map as GeoJSON. The server runs the same C++ query code on its own copy of the datasets.
-- Each run loads the base map into memory as a `GraphDataset`. It becomes the physical environment, which the simulation changes during the run. The file stays as it is.
+- **Locally**, `JsonRawStore.query` reads the region file, keeps the elements inside the area and writes them as a new file in `data/area/`: the area.
+- **On a server**, `HttpRawStore` sends the same JSON to the GIS server (for example `POST /query`) and receives the area. The server runs the same C++ query code on its own copy of the regions.
+- Each run loads the area into memory as a `Graph`; the physical environment is then built from it. The file stays as it is.
 
-### OSM tag rules
+### OSM tags used by the physical environment
 
-`OsmGraphTranslator` follows these rules, taken from the slides. They live in a config file, so changing one needs no recompiling.
+The graph keeps every OSM tag: nothing is filtered at translation. These rules, taken from the slides, will be used when building the physical environment (planned), to choose which edges and nodes each agent type uses. They will live in a config file, so changing one needs no recompiling.
 
-| OSM tag | Becomes | Used for |
+| OSM tag | Gives | Used for |
 | --- | --- | --- |
 | `highway=motorway`, `motorway_link` | `MOTORWAY` edge | Cars only |
 | Other road `highway` values (`primary`, `residential`…) | `ROAD` edge | Cars and small motorbikes |
@@ -304,23 +354,23 @@ sequenceDiagram
   participant D as RawStore (disk)
   participant O as OSM (Geofabrik)
   X->>G: prepare("Kanto")
-  G->>D: Kanto dataset already there?
+  G->>D: Kanto region already there?
   opt first time only
-    G->>O: download kanto-latest.osm.pbf
-    G->>G: translate into a graph dataset
-    G->>D: save Kanto dataset (GeoJSON)
+    G->>O: download kanto.pbf
+    G->>G: translate into a Graph
+    G->>D: save the Kanto region (data/regions/)
   end
-  X->>G: create_base_map("tokyo", Tokyo query)
+  X->>G: create_area("tokyo", Tokyo query)
   G->>D: query(Tokyo area)
-  D-->>X: Tokyo base map (GeoJSON), reused by every scenario
+  D-->>X: Tokyo area (data/area/), reused by every scenario
   Note over X: run every scenario on "tokyo"
   X->>G: drop("tokyo")
-  Note over G,D: the Kanto dataset stays for the next campaign
+  Note over G,D: the Kanto region stays for the next campaign
 ```
 
-- A dataset records the version of the tag rules it was built with. Changing a rule rebuilds it.
-- After translation, the graph is checked for connectivity, as the repo's `GeoBoxConnectivityTest` does.
-- `drop` deletes only the base map. A new campaign on Tokyo, or on another part of Kanto, downloads nothing.
+- A region keeps every OSM datum, so it is rebuilt only for a newer OSM extract.
+- Connectivity is checked when the physical environment is built, for each agent type, as the repo's `GeoBoxConnectivityTest` does.
+- `drop` deletes only the area. A new campaign on Tokyo, or on another part of Kanto, downloads nothing.
 
 ## Simulation and event stream — Apache Flink
 
@@ -438,13 +488,13 @@ During a run there are two levels: the base map, which never changes, and the ph
 
 | Level | Contents | Written by | Changes |
 | --- | --- | --- | --- |
-| Base map (e.g. Tokyo) | Topology, road types, speed limits | The GIS, once, by a query | Never: the file stays the same for the whole campaign |
-| Physical environment (`WorldState` = base map + overlay) | Added or closed edges, congestion, delays, breakdowns, agent positions | The `SimulationEngine` only, one step at a time when Flink orders it | At every step; reset = clear the overlay |
+| Area / base map (e.g. Tokyo) | The graph: topology and every OSM datum | The GIS, once, by a query | Never: the file stays the same for the whole campaign |
+| Physical environment (`WorldState`: lighter structure built from the area + overlay) | Added or closed edges, congestion, delays, breakdowns, agent positions | The `SimulationEngine` only, one step at a time when Flink orders it | At every step; reset = clear the overlay |
 
 - **A change is an overlay entry:** an added edge is a new overlay edge, a closed road a flag, a delay a speed factor, congestion a load turned into a BPR cost. The base map file is never touched.
 - **The method reads the physical environment (read-only) and sends actions** to the `SimulationEngine`, which checks them before applying them.
 - **What the method keeps inside is its own business:** ALMAA's manager, DMAS's layers or any OE are built and updated inside the method, from what it reads.
-- **Visualization** replays Flink's event log over the base map, which is already GeoJSON.
+- **Visualization** replays Flink's event log over the area.
 
 ## Adding a source, an agent type, an event or a method
 
@@ -453,14 +503,14 @@ Each of these additions fits in one or two files, without touching the core.
 **New source** (example: GTFS train timetables)
 
 1. Write `GtfsSource`, which implements `DataSource` and downloads the timetable files.
-2. Write `GtfsTranslator`, which implements `Translator` and builds a dataset in the structure you choose, e.g. extra `RAIL` edges with their timetables.
-3. Add it to the config. `JsonRawStore` stores it like any other dataset.
-4. Add a test: a small frozen file as input, the expected dataset as output.
+2. Write `GtfsTranslator`, which implements `Translator`: it takes the `Graph` and returns it with the timetables added.
+3. Add it to the config; the store keeps the result like any other region.
+4. Add a test: a small frozen file as input, the expected graph as output.
 
 **New agent type** (example: bicycle)
 
 1. Declare it in the scenario config: speed range, capacity.
-2. In each method that uses it, define its OE (allowed edge kinds, boarding node kinds) inside the method.
+2. In each method that uses it, define its OE (allowed edges and boarding nodes, chosen from their OSM tags) inside the method.
 3. If its behavior differs, add an agent class and register it in the simulation's entity registry.
 
 **New event type** (example: a road closure announced in advance)
