@@ -42,8 +42,10 @@ data/                  data used or produced, by type
   OSM/                 source extracts, e.g. kanto.pbf
   regions/             whole regions translated into a graph, e.g. kanto.json
   area/                areas cut out by a query, e.g. Area12345.json
+  scripts/             settings JSON of the scripts, written by hand
 src/                   code, one folder per module
   Structures/          graph.hpp, graph.cpp
+  Readers/             generic_reader, and one reader per kind of script that inherits from it
   GIS/
   Simulation/
   Methods/
@@ -51,14 +53,17 @@ src/                   code, one folder per module
 tests/                 same module folders as src/
   test_support.hpp     CHECK macros shared by every test
   Structures/graph/    graph_unit_test.cpp, graph_relation_test.cpp
+  Readers/             one folder per reader, e.g. physical_environment_reader/physical_environment_reader_unit_test.cpp
 explainations/         same module folders as src/: one .md per component
   diagrams/            diagram sources (.mmd) and images
   Structures/          graph.md
+  Readers/             generic_reader.md, one .md per reader
 ```
 
 | Module | Role |
 | --- | --- |
 | `Structures` | Data structures shared by every module. Today: the graph. |
+| `Readers` | Read the settings JSON of the scripts (`data/scripts/`): one reader per kind of script. |
 | `GIS` | Retrieval, translation, storage and query of geospatial data. |
 | `Simulation` | The physical world during an episode. |
 | `Methods` | The research methods (ALMAA, DMAS, …). |
@@ -74,10 +79,10 @@ Rules for every module:
 
 ## Build, run and test
 
-Needs CMake 3.20 or later and a C++20 compiler. From the root of the repo:
+Needs CMake 3.20 or later, a C++20 compiler and nlohmann/json (`vcpkg install nlohmann-json:x64-windows`). From the root of the repo:
 
 ```
-cmake -S . -B build
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=C:/libs/vcpkg/scripts/buildsystems/vcpkg.cmake
 cmake --build build
 build\Debug\main.exe tests structures
 ```
@@ -93,6 +98,7 @@ On Linux or macOS, the last line is `./build/main tests structures`.
 | `main tests all` | Runs every test |
 | `main tests structures` | Runs every test of `Structures` |
 | `main tests structures-unit`, `main tests structures-relation` | Runs one level only |
+| `main tests readers` | Runs every test of `Readers` |
 | `main processing …`, `main simulation …` | Nothing yet |
 
 - **Add an action:** one line in `print_menu()` and one `if` in the function of its category (`tests`, `processing` or `simulation`) in `main.cpp`.
@@ -104,6 +110,7 @@ On Linux or macOS, the last line is `./build/main tests structures`.
 | Part | State |
 | --- | --- |
 | `Structures`: graph | Built and tested (unit and relation tests) |
+| `Readers`: generic reader, geospatial region reader, physical environment reader | Built and tested (unit tests) |
 | `main.cpp` | Built: runs the tests; processing and simulation actions come with their modules |
 | GIS: translator | Shape defined: `Translator::translate(Graph) → Graph`, one class per source. An OSM example exists, not yet in the repo |
 | GIS: retrieval, storage, query | Planned |

@@ -33,6 +33,7 @@ int tests(const std::string& action) {
     if (action == "structures")          return run_tests("-L structures");
     if (action == "structures-unit")     return run_tests("-L structures -L unit");
     if (action == "structures-relation") return run_tests("-L structures -L relation");
+    if (action == "readers")             return run_tests("-L readers");
     std::cout << "Unknown test: " << action << "\n";
     return 2;
 }
@@ -61,7 +62,7 @@ int run(const std::string& category, const std::string& action) {
 // Prints every category and its actions.
 void print_menu() {
     std::cout << "\n=== Geospatial Navigation ===\n"
-                 "tests        all | structures | structures-unit | structures-relation\n"
+                 "tests        all | structures | structures-unit | structures-relation | readers\n"
                  "processing   (nothing yet)\n"
                  "simulation   (nothing yet)\n";
 }
