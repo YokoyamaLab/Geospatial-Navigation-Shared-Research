@@ -18,7 +18,7 @@ GeoId by_osm_id(const Graph& g, std::int64_t osm_id) {
 }
 
 void test_translate() {
-    Graph g = OsmTranslator(TEST_DATA_DIR "/tiny.osm.pbf").translate(Graph{});
+    Graph g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf").translate(Graph{});
     CHECK(g.nodes().size() == 4);
     CHECK(g.edges().size() == 6);  // way 10: 2 segments, way 11: 1 segment with both nodes known; both directions
     CHECK(g.ways.at(10).edges.size() == 4 && g.ways.at(11).edges.size() == 2);
@@ -31,23 +31,23 @@ void test_translate() {
 
 void test_translate_bad_files() {
     CHECK_THROWS(OsmTranslator("no/such/file.osm.pbf").translate(Graph{}), std::runtime_error);
-    CHECK_THROWS(OsmTranslator(TEST_DATA_DIR "/broken.osm.pbf").translate(Graph{}), std::runtime_error);
+    CHECK_THROWS(OsmTranslator(TEST_FIXTURES_DIR "/broken.osm.pbf").translate(Graph{}), std::runtime_error);
 }
 
 void test_translate_keeps_existing_graph() {
     Graph g;
     const GeoId mine = g.add_node(35.0, 139.0);  // added before, not from OSM
     const Node* mine_before = g.node(mine);
-    g = OsmTranslator(TEST_DATA_DIR "/tiny.osm.pbf").translate(std::move(g));
+    g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf").translate(std::move(g));
     CHECK(g.nodes().size() == 5);
     CHECK(g.node(mine) == mine_before && mine_before->lat == 35.0);  // same object, pointer still valid
 }
 
 // tiny_v2: node 1 moved, node 4 got a name, way 10 lost node 2, relation 20 stops at node 1 instead of node 4.
 void test_translate_updates() {
-    Graph g = OsmTranslator(TEST_DATA_DIR "/tiny.osm.pbf").translate(Graph{});
+    Graph g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf").translate(Graph{});
     const GeoId n1 = by_osm_id(g, 1);
-    g = OsmTranslator(TEST_DATA_DIR "/tiny_v2.osm.pbf").translate(std::move(g));
+    g = OsmTranslator(TEST_FIXTURES_DIR "/tiny_v2.osm.pbf").translate(std::move(g));
     CHECK(g.nodes().size() == 4 && by_osm_id(g, 1) == n1);  // updated, not added again
     CHECK(std::abs(g.node(n1)->lat - 35.6805) < 1e-7 && g.node(n1)->osm.meta.version == 4);
     CHECK(g.node(by_osm_id(g, 4))->osm.tags.at("name") == "P1");
