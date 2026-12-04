@@ -34,6 +34,10 @@ int tests(const std::string& action) {
     if (action == "structures-unit")     return run_tests("-L structures -L unit");
     if (action == "structures-relation") return run_tests("-L structures -L relation");
     if (action == "readers")             return run_tests("-L readers");
+    if (action == "gis")                 return run_tests("-L gis");
+    if (action == "gis-unit")            return run_tests("-L gis -L unit");
+    if (action == "gis-relation")        return run_tests("-L gis -L relation");
+    if (action == "gis-e2e")             return run_tests("-L gis -L e2e");
     std::cout << "Unknown test: " << action << "\n";
     return 2;
 }
@@ -63,6 +67,7 @@ int run(const std::string& category, const std::string& action) {
 void print_menu() {
     std::cout << "\n=== Geospatial Navigation ===\n"
                  "tests        all | structures | structures-unit | structures-relation | readers\n"
+                 "             gis | gis-unit | gis-relation | gis-e2e\n"
                  "processing   (nothing yet)\n"
                  "simulation   (nothing yet)\n";
 }

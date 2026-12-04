@@ -63,6 +63,7 @@ An edge is one segment of a way, in one direction: a way of n nodes gives 2 × (
 | --- | --- | --- |
 | `add_node` | lat, lon, OSM data | id of the new node |
 | `add_edge` | source id, target id, length, OSM way id | id of the new edge (added to the source's `out_edges`); throws if a node is unknown |
+| `remove_edge` | source id, edge id | the edge erased, and removed from the source's `out_edges`; throws if it is not an out edge of the source. `OsmWay::edges` is not changed: the caller keeps it up to date |
 | `node` / `edge` | id | pointer to the element, or `nullptr` |
 | `way_of` | edge id | its OSM way, or `nullptr` |
 | `nodes` / `edges` | — | every node / edge, sorted by id |
@@ -86,7 +87,8 @@ for (const Edge* e : g.node(a)->out_edges) {
   Nodes and edges each have their own counter. The OSM id stays in `osm.osm_id`.
 - **Links are pointers** (`out_edges`, `target`): one step node → edge → node is a direct access.
   Each element carries its own id (`edge->id`, `edge->target->id`).
-- **Pointers stay valid**: `std::map` never moves its elements, and nothing is ever erased.
+- **Pointers stay valid**: `std::map` never moves its elements. Only `remove_edge` erases: the pointers to
+  that edge are no longer valid, every other pointer stays valid. Nodes are never erased.
 - **Not copyable, only movable**: a copy would point into the original. Pass a graph with
   `std::move(g)`.
 - **`length_m`** is not in OSM: the translator computes it once from the two nodes.

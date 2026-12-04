@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="hand-written test fixture">
+  <node id="1" version="3" changeset="100" timestamp="2026-01-01T00:00:00Z" uid="7" user="alice" visible="true" lat="35.6800000" lon="139.7600000"/>
+  <node id="2" version="1" changeset="100" timestamp="2026-01-01T00:00:00Z" uid="7" user="alice" visible="true" lat="35.6810000" lon="139.7600000"/>
+  <node id="3" version="1" changeset="100" timestamp="2026-01-01T00:00:00Z" uid="7" user="alice" visible="true" lat="35.6810000" lon="139.7610000"/>
+  <node id="4" version="2" changeset="101" timestamp="2026-01-02T00:00:00Z" uid="8" user="bob" visible="true" lat="35.6820000" lon="139.7620000">
+    <tag k="amenity" v="parking"/>
+  </node>
+  <way id="10" version="1" changeset="100" timestamp="2026-01-01T00:00:00Z" uid="7" user="alice" visible="true">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="11" version="1" changeset="100" timestamp="2026-01-01T00:00:00Z" uid="7" user="alice" visible="true">
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <nd ref="99"/>
+    <tag k="railway" v="rail"/>
+  </way>
+  <relation id="20" version="1" changeset="102" timestamp="2026-01-03T00:00:00Z" uid="7" user="alice" visible="true">
+    <member type="node" ref="4" role="stop"/>
+    <member type="way" ref="11" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="train"/>
+  </relation>
+  <relation id="21" version="1" changeset="102" timestamp="2026-01-03T00:00:00Z" uid="7" user="alice" visible="true">
+    <member type="relation" ref="20" role="sub"/>
+    <tag k="type" v="route_master"/>
+  </relation>
+</osm>
