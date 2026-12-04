@@ -1,0 +1,106 @@
+# physical_environment — the structure of one experiment
+
+Code: `src/Structures/physical_environment.hpp/.cpp` · Tests: `tests/Structures/physical_environment/physical_environment_unit_test.cpp`, `physical_environment_relation_test.cpp`
+
+## What it is
+
+A lighter graph built from the area's [graph](graph.md), with only the nodes, edges and fields an
+experiment asks for (see the [physical environment reader](../Readers/physical_environment_reader.md)).
+One class and two structures: `PhysicalEnvironment`, `PhysicalEnvironment::Node`, `PhysicalEnvironment::Edge`
+(inside the class, so that they do not clash with the `Node` and `Edge` of the graph).
+It is built by the [physical environment translator](../GIS/physical_environment_translator.md).
+
+## Elements
+
+```mermaid
+classDiagram
+  class PhysicalEnvironment {
+    +add_node(id, lat, lon) Node&
+    +add_edge(id, source, target) Edge&
+    +node(id) Node*
+    +edge(id) Edge*
+    +nodes() map
+    +edges() map
+  }
+  class Node {
+    id : GeoId
+    out_edges : const Edge*[]
+    lat, lon : double
+    osm_id : int64
+    tags : map
+    relations : OsmMembership[]
+  }
+  class Edge {
+    id : GeoId
+    target : const Node*
+    length_m : double
+    osm_way_id : int64
+    tags : map
+    relations : OsmMembership[]
+  }
+  PhysicalEnvironment *-- Node
+  PhysicalEnvironment *-- Edge
+  Node --> Edge : out_edges
+  Edge --> Node : target
+```
+
+Every field exists; a field the settings did not ask for stays empty (`0`, `{}`).
+`OsmMembership` and `GeoId` are those of [graph.hpp](graph.md). There is no metadata (`OsmMeta`), and no
+table of ways or relations: an edge carries the tags and relations of its way itself.
+
+| Field | Filled when | From the graph |
+| --- | --- | --- |
+| `Node::lat`, `Node::lon` | `node_position` | `Node::lat`, `Node::lon` |
+| `Node::osm_id` | `node_osm_id` | `Node::osm.osm_id` |
+| `Node::tags` | `node_tags` | `Node::osm.tags`: the listed keys, or every key with `"*"` |
+| `Node::relations` | `node_relations` | `Node::osm.relations` |
+| `Edge::length_m` | `edge_length` | `Edge::length_m` |
+| `Edge::osm_way_id` | `edge_osm_id` | `Edge::osm_way_id` |
+| `Edge::tags` | `edge_tags` | the tags of its way: the listed keys, or every key with `"*"` |
+| `Edge::relations` | `edge_relations` | the relations of its way |
+
+Always kept: `id`, `out_edges`, `target` (the links). `node_meta` and `edge_meta` of the settings are not used.
+
+## Functions
+
+| Function | Input | Output |
+| --- | --- | --- |
+| `add_node` | id, lat, lon | the new node; throws `std::invalid_argument` if the id is taken |
+| `add_edge` | id, source id, target id | the new edge, added to the source's `out_edges`; throws `std::out_of_range` if a node is unknown, `std::invalid_argument` if the id is taken |
+| `node` / `edge` | id | pointer to the element, or `nullptr` |
+| `nodes` / `edges` | — | every node / edge, sorted by id |
+
+## Example
+
+```cpp
+PhysicalEnvironment env;
+env.add_node(1, 35.680, 139.760);
+env.add_node(2, 35.681, 139.761);
+env.add_edge(10, 1, 2).length_m = 150.0;
+
+for (const PhysicalEnvironment::Edge* e : env.node(1)->out_edges) {
+    const PhysicalEnvironment::Node* next = e->target;  // direct access, no search
+}
+```
+
+## Rules to know
+
+- **Ids are those of the graph:** a node or an edge keeps its `GeoId`, so a result can be traced back to
+  the graph. They are not contiguous: the environment holds a part of the graph.
+- **Pointers stay valid:** `std::map` never moves its elements, and nothing is erased.
+- **Not copyable, only movable**, as the graph.
+- **Read only after building:** `node` and `edge` return `const` pointers; only `add_node` and `add_edge`
+  give a node or an edge to fill.
+
+## Outputs
+
+In memory only.
+
+## Tests
+
+| Test (labels) | Checks |
+| --- | --- |
+| `physical_environment_unit_test` (`structures;unit`) | each function alone: ids given, ids taken, unknown nodes, lookups, sorting, not copyable, addresses kept after a move |
+| `physical_environment_relation_test` (`structures;relation`) | `add_node` + `add_edge`: nodes and edges added in any order link by pointers |
+
+That an environment stays usable once its graph is gone is checked by `physical_environment_translator_e2e_test`.
