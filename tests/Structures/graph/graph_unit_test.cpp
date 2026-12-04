@@ -41,6 +41,21 @@ void test_add_edge() {
     CHECK_THROWS(g.add_edge(a, a + 1000), std::out_of_range);
 }
 
+void test_remove_edge() {
+    Graph g;
+    const GeoId a = g.add_node(35.680, 139.760);
+    const GeoId b = g.add_node(35.681, 139.761);
+    const GeoId ab = g.add_edge(a, b, 150.0);
+    const GeoId ab2 = g.add_edge(a, b, 160.0);
+    const Edge* kept = g.edge(ab2);
+    g.remove_edge(a, ab);
+    CHECK(g.edge(ab) == nullptr && g.edges().size() == 1);
+    CHECK(g.node(a)->out_edges.size() == 1 && g.node(a)->out_edges[0] == kept);  // other pointers still valid
+    CHECK(g.node(b) != nullptr);                                                  // nodes are kept
+    CHECK_THROWS(g.remove_edge(b, ab2), std::out_of_range);                       // not an out edge of b
+    CHECK_THROWS(g.remove_edge(a, ab), std::out_of_range);                        // already removed
+}
+
 void test_copy_and_move() {
     static_assert(!std::is_copy_constructible_v<Graph>, "a copy would keep dangling pointers");
     static_assert(!std::is_copy_assignable_v<Graph>, "a copy would keep dangling pointers");
@@ -98,6 +113,7 @@ void test_way_of() {
 int main() {
     RUN(test_add_node);
     RUN(test_add_edge);
+    RUN(test_remove_edge);
     RUN(test_copy_and_move);
     RUN(test_node_and_edge);
     RUN(test_nodes_and_edges);

@@ -18,6 +18,20 @@ add_library(readers
 target_include_directories(readers PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(readers PUBLIC nlohmann_json::nlohmann_json)
 
+# ---- GIS: translation of geospatial data into the graph ------------------------------
+# Needs libosmium (headers only) and what it reads .pbf files with: protozero, zlib, bzip2, expat.
+find_path(OSMIUM_INCLUDE_DIR osmium/version.hpp REQUIRED)
+find_path(PROTOZERO_INCLUDE_DIR protozero/version.hpp REQUIRED)
+find_package(ZLIB REQUIRED)
+find_package(BZip2 REQUIRED)
+find_package(EXPAT REQUIRED)
+find_package(Threads REQUIRED)
+add_library(gis src/GIS/osm_translator.cpp)
+target_compile_definitions(gis PUBLIC $<$<PLATFORM_ID:Windows>:NOMINMAX>)
+target_include_directories(gis PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_include_directories(gis SYSTEM PUBLIC ${OSMIUM_INCLUDE_DIR} ${PROTOZERO_INCLUDE_DIR})
+target_link_libraries(gis PUBLIC graph ZLIB::ZLIB BZip2::BZip2 EXPAT::EXPAT Threads::Threads)
+
 # ---- main: launches tests, data processing and simulations (see main.cpp) -----------
 add_executable(main main.cpp)
 target_compile_definitions(main PRIVATE
@@ -59,3 +73,28 @@ target_include_directories(physical_environment_reader_unit_test PRIVATE ${CMAKE
 target_link_libraries(physical_environment_reader_unit_test PRIVATE readers)
 add_test(NAME physical_environment_reader_unit_test COMMAND physical_environment_reader_unit_test)
 set_tests_properties(physical_environment_reader_unit_test PROPERTIES LABELS "readers;unit")
+
+# Tests of GIS: osm_translator
+add_executable(osm_translator_unit_test tests/GIS/osm_translator/osm_translator_unit_test.cpp)
+target_include_directories(osm_translator_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(osm_translator_unit_test PRIVATE gis)
+# One test per function, e.g. ctest -R osm_translator_unit.add_way_edges
+foreach(fn to_osm_data haversine_m index_osm_nodes add_osm_node add_osm_way remove_way_edges add_way_edges
+           add_osm_relation detach_memberships attach_memberships)
+    add_test(NAME osm_translator_unit.${fn} COMMAND osm_translator_unit_test ${fn})
+    set_tests_properties(osm_translator_unit.${fn} PROPERTIES LABELS "gis;unit")
+endforeach()
+
+add_executable(osm_translator_relation_test tests/GIS/osm_translator/osm_translator_relation_test.cpp)
+target_include_directories(osm_translator_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(osm_translator_relation_test PRIVATE gis)
+add_test(NAME osm_translator_relation_test COMMAND osm_translator_relation_test)
+set_tests_properties(osm_translator_relation_test PROPERTIES LABELS "gis;relation")
+
+add_executable(osm_translator_e2e_test tests/GIS/osm_translator/osm_translator_e2e_test.cpp)
+target_include_directories(osm_translator_e2e_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_compile_definitions(osm_translator_e2e_test PRIVATE
+    TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/GIS/osm_translator/fixtures")
+target_link_libraries(osm_translator_e2e_test PRIVATE gis)
+add_test(NAME osm_translator_e2e_test COMMAND osm_translator_e2e_test)
+set_tests_properties(osm_translator_e2e_test PROPERTIES LABELS "gis;e2e")

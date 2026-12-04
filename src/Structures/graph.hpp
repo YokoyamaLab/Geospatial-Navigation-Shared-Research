@@ -10,7 +10,7 @@
 // Directed graph holding every OSM datum attached to its nodes and edges.
 // Nodes and edges are keyed by their id.
 // Links between elements are direct pointers (fast traversal); each element carries its own id.
-// Pointers stay valid because std::map never moves its elements and nothing is ever erased.
+// Pointers stay valid because std::map never moves its elements; only remove_edge erases, and only its edge.
 
 namespace geospatial {
 
@@ -93,6 +93,9 @@ public:
 
     // Adds the edge source -> target and returns its new id; throws if a node is unknown.
     GeoId add_edge(GeoId source, GeoId target, double length_m = 0.0, std::int64_t osm_way_id = 0);
+
+    // Removes the edge `edge` from the graph and from the out_edges of `source`; throws if it is not an out edge of `source`.
+    void remove_edge(GeoId source, GeoId edge);
 
     // Returns the node with this id, or nullptr.
     const Node* node(GeoId id) const;

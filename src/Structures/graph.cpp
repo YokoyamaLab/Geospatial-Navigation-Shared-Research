@@ -1,5 +1,6 @@
 #include "Structures/graph.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -29,6 +30,17 @@ GeoId Graph::add_edge(GeoId source, GeoId target, double length_m, std::int64_t 
     e.osm_way_id = osm_way_id;
     src->out_edges.push_back(&e);
     return id;
+}
+
+// Removes the edge `edge` from the graph and from the out_edges of `source`; throws if it is not an out edge of `source`.
+void Graph::remove_edge(GeoId source, GeoId edge) {
+    Node* src = node(source);
+    const Edge* e = this->edge(edge);
+    if (src == nullptr || e == nullptr) throw std::out_of_range("Graph::remove_edge: unknown source node or edge");
+    auto it = std::find(src->out_edges.begin(), src->out_edges.end(), e);
+    if (it == src->out_edges.end()) throw std::out_of_range("Graph::remove_edge: the edge does not start at source");
+    src->out_edges.erase(it);
+    edges_.erase(edge);
 }
 
 const Node* Graph::node(GeoId id) const {
