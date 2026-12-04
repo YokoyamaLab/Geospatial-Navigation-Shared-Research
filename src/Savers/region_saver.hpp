@@ -1,0 +1,37 @@
+#ifndef SAVERS_REGION_SAVER_HPP
+#define SAVERS_REGION_SAVER_HPP
+
+#include <filesystem>
+
+#include "Readers/geospatial_region_reader.hpp"
+#include "Savers/generic_saver.hpp"
+#include "Structures/graph.hpp"
+
+namespace geospatial {
+
+// Saves a Graph into the tiles of a region folder (data/regions), one JSON file per tile, following the
+// settings of the geospatial region reader: <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json, with
+// row = floor(lat * 60 / tile_lat_minutes) and col = floor(lon * 60 / tile_lon_minutes).
+// With 40 x 60 (JIS 1st mesh), Tokyo is 40x60/53_139.json.
+// Nodes are found again by their OSM id, since graph ids restart at 0 in every graph.
+// Use: bool ok = RegionSaver("data/regions", GeospatialRegionReader(json).read()).save(graph);
+class RegionSaver : public GenericSaver {
+public:
+    // Keeps the region folder (data/regions; another folder for the tests) and the settings of its tiles.
+    RegionSaver(const std::filesystem::path& folder, const GeospatialRegionSettings& settings);
+
+    // Writes `graph` into the tiles it covers (a tile already there is replaced);
+    // returns false if a node has no OSM id or a file cannot be written.
+    bool save(const Graph& graph) const;
+
+private:
+    // Returns the file of the tile holding the point (lat, lon).
+    std::filesystem::path tile_file(double lat, double lon) const;
+
+    std::filesystem::path folder_;
+    GeospatialRegionSettings settings_;
+};
+
+}  // namespace geospatial
+
+#endif  // SAVERS_REGION_SAVER_HPP

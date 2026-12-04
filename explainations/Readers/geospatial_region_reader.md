@@ -31,8 +31,11 @@ the tiles of `data/regions/` (the script is not written yet). Inherits from
 - **Which `.pbf` to use**: the script finds it. The header of a `.pbf` gives its bounding box and
   its date without reading the data, so each file costs O(1) whatever its size.
 - **Where to write**: always `data/regions/`.
-- **Tile names**: computed from the tile size, so a name always means the same rectangle.
+- **Tile names**: computed from the tile size, so a name always means the same rectangle
+  (rule in [region_saver.md](../Savers/region_saver.md)): with 40 x 60, Tokyo is `40x60/53_139.json`.
 
 ## Output
 
 `GeospatialRegionReader(file).read()` returns a `GeospatialRegionSettings` (same fields), in memory.
+The [region saver](../Savers/region_saver.md) and the [region loader](../Loaders/region_loader.md)
+take it, so the tiles are written and read with the same size.

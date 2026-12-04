@@ -95,4 +95,6 @@ for (const Edge* e : g.node(a)->out_edges) {
 
 ## Outputs
 
-In memory only.
+In memory. Saved as tiles in `data/regions/` by the [region saver](../Savers/region_saver.md), and
+read back by the [region loader](../Loaders/region_loader.md): the graph gives new ids at loading,
+the OSM ids stay the same.
