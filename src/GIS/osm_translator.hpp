@@ -1,7 +1,7 @@
 #ifndef GIS_OSM_TRANSLATOR_HPP
 #define GIS_OSM_TRANSLATOR_HPP
 
-#include "GIS/translator.hpp"
+#include "GIS/generic_translator.hpp"
 #include "Structures/graph.hpp"
 
 #include <cstdint>
@@ -52,7 +52,8 @@ void detach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex&
 // In: graph, OSM relation id, index. Does: adds the relation to the OsmData.relations of its members.
 void attach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex& index);
 
-class OsmTranslator : public Translator {
+// Translator of the OSM files: adds the elements of a .pbf file to a graph.
+class OsmTranslator : public GenericTranslator<Graph> {
 public:
     // In: path of the .pbf file read by translate.
     explicit OsmTranslator(std::filesystem::path file);

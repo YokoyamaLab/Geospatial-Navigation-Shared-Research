@@ -24,11 +24,13 @@ target_include_directories(graph PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_library(physical_environment src/Structures/physical_environment.cpp)
 target_link_libraries(physical_environment PUBLIC graph)
 
-# ---- GIS: translators (source data -> graph) -----------------------------------------
-add_library(gis src/GIS/osm_translator.cpp)
+# ---- GIS: translators (GenericTranslator: OSM -> graph, physical environment -> physical environment)
+add_library(gis
+    src/GIS/osm_translator.cpp
+    src/GIS/environment_selector.cpp)
 target_include_directories(gis PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_include_directories(gis SYSTEM PUBLIC ${OSMIUM_INCLUDE_DIR} ${PROTOZERO_INCLUDE_DIR})
-target_link_libraries(gis PUBLIC graph ZLIB::ZLIB BZip2::BZip2 EXPAT::EXPAT Threads::Threads)
+target_link_libraries(gis PUBLIC graph physical_environment readers ZLIB::ZLIB BZip2::BZip2 EXPAT::EXPAT Threads::Threads)
 if(MSVC)
     # As libosmium's own build does: keeps windows.h from defining min and max.
     target_compile_definitions(gis PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
@@ -41,10 +43,6 @@ add_library(readers
     src/Readers/physical_environment_reader.cpp)
 target_include_directories(readers PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(readers PUBLIC nlohmann_json::nlohmann_json)
-
-# ---- GIS: physical environment translator (graph + settings -> physical environment) -----
-add_library(physical_environment_translator src/GIS/physical_environment_translator.cpp)
-target_link_libraries(physical_environment_translator PUBLIC graph physical_environment readers)
 
 # ---- Savers: write the structures into data/ -------------------------------------------
 add_library(savers
@@ -159,22 +157,21 @@ target_link_libraries(physical_environment_relation_test PRIVATE physical_enviro
 add_test(NAME physical_environment_relation_test COMMAND physical_environment_relation_test)
 set_tests_properties(physical_environment_relation_test PROPERTIES LABELS "structures;relation")
 
-# Tests of the physical environment translator; their test graph is tests/GIS/physical_environment_translator/pe_test_graph.hpp
+# Tests of the generic translator and of the environment selector
+add_executable(generic_translator_unit_test tests/GIS/generic_translator/generic_translator_unit_test.cpp)
+target_include_directories(generic_translator_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(generic_translator_unit_test PRIVATE gis)
+add_test(NAME generic_translator_unit_test COMMAND generic_translator_unit_test)
+set_tests_properties(generic_translator_unit_test PROPERTIES LABELS "gis;unit")
 
-add_executable(physical_environment_translator_unit_test tests/GIS/physical_environment_translator/physical_environment_translator_unit_test.cpp)
-target_include_directories(physical_environment_translator_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
-target_link_libraries(physical_environment_translator_unit_test PRIVATE physical_environment_translator)
-add_test(NAME physical_environment_translator_unit_test COMMAND physical_environment_translator_unit_test)
-set_tests_properties(physical_environment_translator_unit_test PROPERTIES LABELS "gis;unit")
+add_executable(environment_selector_unit_test tests/GIS/environment_selector/environment_selector_unit_test.cpp)
+target_include_directories(environment_selector_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(environment_selector_unit_test PRIVATE gis)
+add_test(NAME environment_selector_unit_test COMMAND environment_selector_unit_test)
+set_tests_properties(environment_selector_unit_test PROPERTIES LABELS "gis;unit")
 
-add_executable(physical_environment_translator_relation_test tests/GIS/physical_environment_translator/physical_environment_translator_relation_test.cpp)
-target_include_directories(physical_environment_translator_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
-target_link_libraries(physical_environment_translator_relation_test PRIVATE physical_environment_translator)
-add_test(NAME physical_environment_translator_relation_test COMMAND physical_environment_translator_relation_test)
-set_tests_properties(physical_environment_translator_relation_test PROPERTIES LABELS "gis;relation")
-
-add_executable(physical_environment_translator_e2e_test tests/GIS/physical_environment_translator/physical_environment_translator_e2e_test.cpp)
-target_include_directories(physical_environment_translator_e2e_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
-target_link_libraries(physical_environment_translator_e2e_test PRIVATE physical_environment_translator)
-add_test(NAME physical_environment_translator_e2e_test COMMAND physical_environment_translator_e2e_test)
-set_tests_properties(physical_environment_translator_e2e_test PROPERTIES LABELS "gis;e2e")
+add_executable(environment_selector_relation_test tests/GIS/environment_selector/environment_selector_relation_test.cpp)
+target_include_directories(environment_selector_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(environment_selector_relation_test PRIVATE gis)
+add_test(NAME environment_selector_relation_test COMMAND environment_selector_relation_test)
+set_tests_properties(environment_selector_relation_test PROPERTIES LABELS "gis;relation")

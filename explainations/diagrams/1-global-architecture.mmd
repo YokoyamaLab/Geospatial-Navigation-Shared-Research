@@ -3,9 +3,9 @@ flowchart TB
 
   subgraph GIS["GIS · C++ · prepares the map once"]
     SRC["«port» DataSource<br/>1. retrieve the source data"]
-    TR["«port» Translator<br/>2. translate into a graph"]
-    RS["«port» RawStore<br/>datasets saved as GeoJSON"]
-    BM["Base map, e.g. Tokyo<br/>3. query result, file never changes"]
+    TR["«port» GenericTranslator<br/>2. translate into a graph"]
+    RS["RegionSaver / RegionLoader<br/>3. tiles in data/regions"]
+    BM["Environment selector<br/>4. physical environment, e.g. Tokyo<br/>saved in data/area"]
   end
 
   subgraph FL["Apache Flink · Java · simulation clock"]
@@ -26,8 +26,8 @@ flowchart TB
   OSM --> SRC
   SRC --> TR
   TR --> RS
-  RS -->|"query(area)"| BM
-  BM -->|"copied at start"| WS
+  RS -->|"tiles of the area"| BM
+  BM -->|"loaded at start"| WS
   EPF --> AG
   AG --> CLK
   CLK ==>|"1. execute step t"| ENG
@@ -40,7 +40,7 @@ flowchart TB
   classDef port fill:#e8f0fe,stroke:#1a73e8,stroke-width:2px;
   classDef java fill:#fdf0e6,stroke:#e8710a,stroke-width:2px;
   classDef env fill:#e6f4ea,stroke:#1e8e3e,stroke-width:2px;
-  class SRC,TR,RS,MP port;
+  class SRC,TR,MP port;
   class AG,CLK java;
   class WS env;
   style FL fill:#fff7f0,stroke:#e8710a,stroke-width:2px

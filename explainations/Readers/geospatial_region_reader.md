@@ -1,6 +1,6 @@
 # geospatial_region_reader — settings of the geospatial region script
 
-Code: `src/Readers/geospatial_region_reader.hpp/.cpp` · Tests: `tests/Readers/geospatial_region_reader/geospatial_region_reader_unit_test.cpp`
+Code: `src/Readers/geospatial_region_reader.hpp/.cpp` · Tests: `tests/Readers/geospatial_region_reader_unit_test.cpp`
 
 ## What it is
 

@@ -1,6 +1,6 @@
 # generic_reader — the generic class of the readers
 
-Code: `src/Readers/generic_reader.hpp/.cpp` · Tests: `tests/Readers/generic_reader/generic_reader_unit_test.cpp`
+Code: `src/Readers/generic_reader.hpp/.cpp` · Tests: `tests/Readers/generic_reader_unit_test.cpp`
 
 ## What it is
 

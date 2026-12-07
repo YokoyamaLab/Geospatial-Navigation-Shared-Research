@@ -10,11 +10,11 @@
 
 namespace geospatial {
 
-// Lighter graph of one experiment, built from the area's Graph by the PhysicalEnvironmentTranslator:
-// only the nodes, edges and fields the settings ask for (src/Readers/physical_environment_reader.hpp).
+// Lighter graph of one experiment: the area, then only the nodes, edges and fields the settings ask for
+// (src/Readers/physical_environment_reader.hpp), kept by the EnvironmentSelector (src/GIS/environment_selector.hpp).
 // Every field exists; a field not asked for stays empty. Ids are those of the Graph.
 // Pointers stay valid because std::map never moves its elements and nothing is ever erased.
-// Use: PhysicalEnvironment env = PhysicalEnvironmentTranslator(settings).translate(graph);
+// Use: environment = EnvironmentSelector(settings).translate(std::move(environment));
 class PhysicalEnvironment {
 public:
     struct Edge;  // declared ahead: Node points to Edge, which is defined just below

@@ -1,19 +1,15 @@
 sequenceDiagram
   autonumber
-  participant X as ExperimentRunner
-  participant G as GeoPipeline
-  participant D as RawStore (disk)
-  participant O as OSM (Geofabrik)
-  X->>G: prepare("Kanto")
-  G->>D: Kanto dataset already there?
-  opt first time only
-    G->>O: download kanto-latest.osm.pbf
-    G->>G: translate into a graph dataset
-    G->>D: save Kanto dataset (GeoJSON)
-  end
-  X->>G: create_base_map("tokyo", Tokyo query)
-  G->>D: query(Tokyo area)
-  D-->>X: Tokyo base map (GeoJSON), reused by every scenario
-  Note over X: run every scenario on "tokyo"
-  X->>G: drop("tokyo")
-  Note over G,D: the Kanto dataset stays for the next campaign
+  participant P as Person (JSON in data/scripts)
+  participant R as Geospatial region script
+  participant D as data/ (disk)
+  participant L as Physical environment loader, selector, saver
+  P->>R: geospatial_region.json (tile size)
+  R->>D: read the header of each .pbf of data/OSM (box, date)
+  R->>R: translate the chosen .pbf into a Graph
+  R->>D: RegionSaver: tiles in data/regions/40x60/
+  P->>L: physical_environment.json (area, what to take)
+  L->>D: loader: tiles touched by the area (RegionLoader), cut at the box
+  L->>L: EnvironmentSelector: keep only what is asked
+  L->>D: saver: one JSON in data/area/ (experiment and region)
+  Note over D: the region tiles stay for the next campaign

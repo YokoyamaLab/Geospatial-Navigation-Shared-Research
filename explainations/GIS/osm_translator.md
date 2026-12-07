@@ -4,7 +4,7 @@ Code: `src/GIS/osm_translator.hpp/.cpp` · Tests: `tests/GIS/osm_translator/` (f
 
 ## What it is
 
-The first [Translator](translator.md). It reads a `.pbf` OSM file with libosmium and puts everything in it
+The first translator: `OsmTranslator : GenericTranslator<Graph>` (see [generic_translator.md](generic_translator.md)). It reads a `.pbf` OSM file with libosmium and puts everything in it
 into a [Graph](../Structures/graph.md): nodes, edges, ways and relations, with all their tags and metadata.
 It filters and classifies nothing. An element whose OSM id is already in the graph is **updated**, not added again.
 

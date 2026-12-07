@@ -8,7 +8,7 @@ A lighter graph built from the area's [graph](graph.md), with only the nodes, ed
 experiment asks for (see the [physical environment reader](../Readers/physical_environment_reader.md)).
 One class and two structures: `PhysicalEnvironment`, `PhysicalEnvironment::Node`, `PhysicalEnvironment::Edge`
 (inside the class, so that they do not clash with the `Node` and `Edge` of the graph).
-It is built by the [physical environment translator](../GIS/physical_environment_translator.md).
+Its content is chosen by the [environment selector](../GIS/environment_selector.md), a translator `PhysicalEnvironment` → `PhysicalEnvironment`.
 
 ## Elements
 
@@ -103,4 +103,4 @@ In memory only.
 | `physical_environment_unit_test` (`structures;unit`) | each function alone: ids given, ids taken, unknown nodes, lookups, sorting, not copyable, addresses kept after a move |
 | `physical_environment_relation_test` (`structures;relation`) | `add_node` + `add_edge`: nodes and edges added in any order link by pointers |
 
-That an environment stays usable once its graph is gone is checked by `physical_environment_translator_e2e_test`.
+That a selected environment stays usable once its input is gone is checked by `environment_selector_unit_test`.

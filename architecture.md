@@ -43,35 +43,37 @@ data/                  data used or produced, by type
   area/                the physical environments built for the experiments (JSON)
   scripts/             settings JSON of the scripts, written by hand
 src/                   code, one folder per module
-  Structures/          graph.hpp, graph.cpp
+  Structures/          graph.hpp/.cpp, physical_environment.hpp/.cpp
   Readers/             generic_reader, and one reader per kind of script that inherits from it
   Savers/              generic_saver, and one saver per structure that inherits from it
   Loaders/             generic_loader, and one loader per structure that inherits from it
-  GIS/
+  GIS/                 generic_translator.hpp, osm_translator, environment_selector
   Simulation/
   Methods/
   EventLogsMetricsAnalytics/
 tests/                 same module folders as src/
   test_support.hpp     CHECK macros shared by every test
-  Structures/graph/    graph_unit_test.cpp, graph_relation_test.cpp
-  Readers/             one folder per reader, e.g. physical_environment_reader/physical_environment_reader_unit_test.cpp
-  Savers/              one folder per saver, and region_test_graph.hpp (graph shared with the loader tests)
-  Loaders/             one folder per loader, e.g. region_loader/region_loader_relation_test.cpp (save then load)
+  Structures/          graph/ and physical_environment/: unit and relation tests
+  GIS/                 osm_translator/ (with fixtures/), generic_translator/, environment_selector/
+  Readers/             one test file per reader, and write_json.hpp
+  Savers/              one test file per saver, and region_test_graph.hpp (graph shared with the loader tests)
+  Loaders/             one test file per loader, and region_loader_relation_test.cpp (save then load)
 explainations/         same module folders as src/: one .md per component
   diagrams/            diagram sources (.mmd) and images
-  Structures/          graph.md
+  Structures/          graph.md, physical_environment.md
+  GIS/                 generic_translator.md, osm_translator.md, environment_selector.md
   Readers/             generic_reader.md, one .md per reader
-  Savers/              generic_saver.md, one .md per saver
-  Loaders/             generic_loader.md, one .md per loader
+  Savers/              one .md per saver
+  Loaders/             one .md per loader
 ```
 
 | Module | Role |
 | --- | --- |
-| `Structures` | Data structures shared by every module. Today: the graph. |
+| `Structures` | Data structures shared by every module. Today: the graph and the physical environment. |
 | `Readers` | Read the settings JSON of the scripts (`data/scripts/`): one reader per kind of script. |
 | `Savers` | Write a structure into `data/` and say `true` or `false`: one saver per structure. |
 | `Loaders` | Read a structure back from `data/`: one loader per structure. |
-| `GIS` | Retrieval, translation, storage and query of geospatial data. |
+| `GIS` | Retrieval and translation of geospatial data: every translator inherits from `GenericTranslator`. |
 | `Simulation` | The physical world during an episode. |
 | `Methods` | The research methods (ALMAA, DMAS, …). |
 | `EventLogsMetricsAnalytics` | Event logs, metrics and analytics of the runs. |
@@ -116,15 +118,15 @@ On Linux or macOS, the last line is `./build/main tests structures`.
 
 | Part | State |
 | --- | --- |
-| `Structures`: graph | Built and tested (unit and relation tests) |
+| `Structures`: graph, physical environment | Built and tested (unit and relation tests) |
 | `Readers`: generic reader, geospatial region reader, physical environment reader | Built and tested (unit tests) |
 | `Savers`: generic saver, region saver | Built and tested (unit tests) |
 | `Loaders`: generic loader, region loader | Built and tested (unit tests, and save-then-load relation test) |
 | `main.cpp` | Built: runs the tests; processing and simulation actions come with their modules |
-| GIS: translator | Shape defined: `Translator::translate(Graph) → Graph`, one class per source. An OSM example exists, not yet in the repo |
+| GIS: translators | Built: `GenericTranslator<Structure>`; `OsmTranslator` (graph → graph, unit, relation and e2e tests); `EnvironmentSelector` (physical environment → physical environment, unit and relation tests) |
 | GIS: geospatial region script | Planned: picks the `.pbf` of `data/OSM` from their headers, translates them, saves the tiles |
-| GIS: retrieval, query module, environment selector | Planned |
-| Physical environment | Planned: flat `PENode` / `PEEdge` holding only what its JSON asks, linked by indices, saved in `data/area/` |
+| GIS: retrieval | Planned |
+| Physical environment: loader and saver | Planned: the loader takes the area from `data/regions/`, every field filled; the saver writes one JSON in `data/area/`, named after the experiment and the region |
 | Simulation, event stream, methods | Planned, as described below |
 
 ## Principle
@@ -136,9 +138,9 @@ The GIS has four steps:
 | Step | Role | Port (interface) | First adapter |
 | --- | --- | --- | --- |
 | Retrieval | Download the source data of a region (e.g. Kanto) | `DataSource` | `OsmSource`: Geofabrik `.osm.pbf` extract |
-| Translation | Add the data of one source to the graph | `Translator`: takes a `Graph`, returns it processed | `OsmTranslator`: every OSM node, way and relation, with all tags and metadata |
+| Translation | Take a structure, return it processed | `GenericTranslator<Structure>` | `OsmTranslator`: adds every OSM node, way and relation to a `Graph`; `EnvironmentSelector`: keeps in a `PhysicalEnvironment` only what is asked |
 | Storage | Save the region as tiles, load the tiles an area touches | `GenericSaver`, `GenericLoader` | `RegionSaver`, `RegionLoader`: JSON tiles in `data/regions/` (built) |
-| Query | Cut the area out of the loaded tiles; the environment selector then builds the physical environment | — | Query module and environment selector (planned) |
+| Physical environment | Load the area as a physical environment, keep what is asked, save it | Readers, loaders, translators, savers | Physical environment reader and environment selector (built); its loader and saver (planned) |
 
 There are **two translation levels**. In the GIS: source data → the `Graph`. Inside each method: the method may translate what it reads into its own structure (OEs and cost matrix for ALMAA, POI graph for DMAS); that stays inside the method. The GIS knows neither the simulation nor the methods.
 
@@ -157,7 +159,7 @@ We redo:
 - `MyData` keeps no tags (road type, `maxspeed`, `oneway`) and its graph is undirected. The `is_valid_way_type` filter keeps only `highway`: no railways. The per-agent-type OEs from the slides cannot be derived from it. It is replaced by the `Graph` of `src/Structures`: directed, with every OSM datum, railways included.
 - The absolute paths `C:\ConflictualMAS` of the old `main.cpp` are gone: the new `main.cpp` gets its build folder from CMake; data paths will come from the configuration.
 
-This doc sticks to OSM. Flickr, used by DMAS, will later be one more `DataSource` and `Translator`.
+This doc sticks to OSM. Flickr, used by DMAS, will later be one more `DataSource` and translator.
 
 ## Global diagram
 
@@ -169,7 +171,7 @@ flowchart TB
 
   subgraph GIS["GIS · C++ · prepares the map once"]
     SRC["«port» DataSource<br/>1. retrieve the source data"]
-    TR["«port» Translator<br/>2. translate into a graph"]
+    TR["«port» GenericTranslator<br/>2. translate into a graph"]
     RS["RegionSaver / RegionLoader<br/>3. tiles in data/regions"]
     BM["Environment selector<br/>4. physical environment, e.g. Tokyo<br/>saved in data/area"]
   end
@@ -234,12 +236,11 @@ classDiagram
   class OsmSource {
     <<planned>>
   }
-  class Translator {
-    <<interface>>
-    +translate(Graph) Graph
+  class GenericTranslator~Structure~ {
+    +translate(Structure) Structure
   }
   class OsmTranslator {
-    -source : path
+    +translate(Graph) Graph
   }
   class GeospatialRegionReader {
     +read() tile size
@@ -253,11 +254,12 @@ classDiagram
   class RegionLoader {
     +load(box) Graph
   }
-  class QueryModule {
+  class PhysicalEnvironmentLoader {
     <<planned>>
+    +load(area) PhysicalEnvironment
   }
   class EnvironmentSelector {
-    <<planned>>
+    +translate(PhysicalEnvironment) PhysicalEnvironment
   }
   class Graph {
     +add_node(lat, lon, osm) id
@@ -280,18 +282,22 @@ classDiagram
     +length_m
     +osm_way_id
   }
+  class PhysicalEnvironment {
+    +nodes() and edges() with the fields asked
+  }
 
   DataSource <|.. OsmSource
-  Translator <|.. OsmTranslator
-  DataSource ..> Translator : source file
-  Translator ..> Graph : processes
+  GenericTranslator <|-- OsmTranslator : Structure = Graph
+  GenericTranslator <|-- EnvironmentSelector : Structure = PhysicalEnvironment
+  DataSource ..> OsmTranslator : source file
+  OsmTranslator ..> Graph : processes
   GeospatialRegionReader ..> RegionSaver : tile size
   GeospatialRegionReader ..> RegionLoader : tile size
   RegionSaver ..> Graph : saves as tiles
   RegionLoader ..> Graph : loads tiles
-  QueryModule ..> RegionLoader : tiles of the box
+  PhysicalEnvironmentLoader ..> RegionLoader : tiles of the area
+  PhysicalEnvironmentLoader ..> PhysicalEnvironment : creates
   EnvironmentSelector ..> PhysicalEnvironmentReader : settings
-  EnvironmentSelector ..> QueryModule : cuts the area
   Graph *-- "*" Node
   Graph *-- "*" Edge
   Node --> Edge : out_edges
@@ -299,13 +305,13 @@ classDiagram
 ```
 
 - `DataSource` (planned) retrieves the source file of one data type. `OsmSource` downloads the region's `.osm.pbf` extract from Geofabrik, once.
-- `Translator` takes a `Graph` and returns it processed with the data of one source; the settings of the source (file path, …) go in its constructor. `OsmTranslator` adds every OSM node, way and relation, with all tags and metadata. A Flickr translator will be one more class with the same shape.
+- Every translator inherits from `GenericTranslator<Structure>` (built, `src/GIS`): it takes a structure and returns it processed, the same structure in and out; its settings go in its constructor. `OsmTranslator` adds every OSM node, way and relation of a `.pbf` to a `Graph`. A Flickr translator will be one more `GenericTranslator<Graph>`. See [explainations/GIS/generic_translator.md](explainations/GIS/generic_translator.md).
 - `Graph` (built, `src/Structures`) holds the nodes and edges, linked by pointers, and every OSM datum. See [explainations/Structures/graph.md](explainations/Structures/graph.md).
 - The readers (built, `src/Readers`) read the settings JSON written by hand in `data/scripts/`; each inherits from `GenericReader`. See [explainations/Readers/generic_reader.md](explainations/Readers/generic_reader.md).
 - `RegionSaver` and `RegionLoader` (built, `src/Savers`, `src/Loaders`) save the graph as tiles and load the tiles a box touches, with the tile size of the geospatial region reader; each inherits from `GenericSaver` or `GenericLoader`. See [explainations/Savers/region_saver.md](explainations/Savers/region_saver.md).
-- The query module (planned) cuts the loaded tiles exactly at the box. The environment selector (planned) works like a translator: it takes the settings of the physical environment reader, uses the query module, and builds the physical environment with only what is asked.
+- The physical environment loader (planned) loads the area of the physical environment reader from the tiles, as a `PhysicalEnvironment` with every field. The `EnvironmentSelector` (built, `src/GIS`), a `GenericTranslator<PhysicalEnvironment>`, then keeps only what the reader asks for. See [explainations/GIS/environment_selector.md](explainations/GIS/environment_selector.md).
 
-How to read the arrows: dashed with a hollow triangle = implements an interface; filled diamond = is made of; dashed arrow = uses or creates.
+How to read the arrows: hollow triangle = inherits from (dashed: implements an interface); filled diamond = is made of; dashed arrow = uses or creates.
 
 ### Data formats and storage
 
@@ -322,7 +328,7 @@ The tiles are plain JSON, easy to check by hand. If they get too big (a tile of 
 
 ### Queries
 
-The area of an experiment is a box (`min_lat`, `min_lon`, `max_lat`, `max_lon`) written in the physical environment JSON (see [physical_environment_reader.md](explainations/Readers/physical_environment_reader.md)). The query module (planned) asks `RegionLoader` for the tiles the box touches, then keeps only what lies inside the box. Tokyo's 23 wards are roughly the box 35.52, 139.56, 35.82, 139.92, all in tile 53_139.
+The area of an experiment is a box (`min_lat`, `min_lon`, `max_lat`, `max_lon`) written in the physical environment JSON (see [physical_environment_reader.md](explainations/Readers/physical_environment_reader.md)). The physical environment loader (planned) asks `RegionLoader` for the tiles the box touches, then keeps only what lies inside the box. Tokyo's 23 wards are roughly the box 35.52, 139.56, 35.82, 139.92, all in tile 53_139.
 
 ### What the physical environment takes from OSM
 
@@ -351,15 +357,15 @@ sequenceDiagram
   participant P as Person (JSON in data/scripts)
   participant R as Geospatial region script
   participant D as data/ (disk)
-  participant E as Environment selector
+  participant L as Physical environment loader, selector, saver
   P->>R: geospatial_region.json (tile size)
   R->>D: read the header of each .pbf of data/OSM (box, date)
   R->>R: translate the chosen .pbf into a Graph
   R->>D: RegionSaver: tiles in data/regions/40x60/
-  P->>E: physical_environment.json (area, what to take)
-  E->>D: RegionLoader: tiles touched by the area
-  E->>E: query: cut at the box, keep only what is asked
-  E->>D: save the physical environment in data/area/
+  P->>L: physical_environment.json (area, what to take)
+  L->>D: loader: tiles touched by the area (RegionLoader), cut at the box
+  L->>L: EnvironmentSelector: keep only what is asked
+  L->>D: saver: one JSON in data/area/ (experiment and region)
   Note over D: the region tiles stay for the next campaign
 ```
 
@@ -499,7 +505,7 @@ Each of these additions fits in one or two files, without touching the core.
 **New source** (example: GTFS train timetables)
 
 1. Write `GtfsSource`, which implements `DataSource` and downloads the timetable files.
-2. Write `GtfsTranslator`, which implements `Translator`: it takes the `Graph` and returns it with the timetables added.
+2. Write `GtfsTranslator`, which inherits from `GenericTranslator<Graph>`: it takes the `Graph` and returns it with the timetables added.
 3. Add it to the config; `RegionSaver` keeps the result in the tiles like any other region.
 4. Add a test: a small frozen file as input, the expected graph as output.
 

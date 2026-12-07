@@ -1,88 +1,75 @@
 classDiagram
   direction TB
-  class GeoPipeline {
-    +prepare(region)
-    +create_base_map(name, Query) GraphDataset
-    +drop(name)
-  }
   class DataSource {
     <<interface>>
     +fetch(region) path
   }
   class OsmSource {
-    -extract_url : Geofabrik .osm.pbf URL
-  }
-  class Translator {
-    <<interface>>
-    +translate(path) RawDataset
-  }
-  class OsmGraphTranslator {
-    -tag_rules : TagRules
-  }
-  class RawStore {
-    <<interface>>
-    +save(name, RawDataset)
-    +load(name) RawDataset
-    +query(Query) RawDataset
-    +remove(name)
-  }
-  class JsonRawStore {
-    -folder : path
-  }
-  class HttpRawStore {
     <<planned>>
-    -server_url : url
   }
-  class Query {
-    +dataset : string
-    +area : bbox or polygon
-    +edge_kinds : set
-    +largest_component : bool
+  class GenericTranslator~Structure~ {
+    +translate(Structure) Structure
   }
-  class RawDataset {
-    <<abstract>>
-    +name : string
-    +source : string
-    +created_at : date
-    +features : list~RawFeature~
+  class OsmTranslator {
+    +translate(Graph) Graph
   }
-  class GraphDataset {
-    +nodes() list~NodeFeature~
-    +edges() list~EdgeFeature~
-    +out_edges(node_id) list~EdgeFeature~
+  class GeospatialRegionReader {
+    +read() tile size
   }
-  class RawFeature {
-    <<abstract>>
-    +id : int64
-    +osm_id : int64
+  class PhysicalEnvironmentReader {
+    +read() area, what to take
   }
-  class NodeFeature {
-    +lat : double
-    +lon : double
-    +kinds : PARKING, BIKE_PARKING, STATION
+  class RegionSaver {
+    +save(Graph) bool
   }
-  class EdgeFeature {
-    +from : node id
-    +to : node id
-    +kind : ROAD, MOTORWAY, RAIL, FOOTWAY
-    +length_m : float
-    +maxspeed_kmh : float
-    +oneway : bool
+  class RegionLoader {
+    +load(box) Graph
+  }
+  class PhysicalEnvironmentLoader {
+    <<planned>>
+    +load(area) PhysicalEnvironment
+  }
+  class EnvironmentSelector {
+    +translate(PhysicalEnvironment) PhysicalEnvironment
+  }
+  class Graph {
+    +add_node(lat, lon, osm) id
+    +add_edge(source, target, length_m, osm_way_id) id
+    +node(id) Node
+    +edge(id) Edge
+    +way_of(edge_id) OsmWay
+    +ways : OSM id to OsmWay
+    +relations : OSM id to OsmRelation
+  }
+  class Node {
+    +id
+    +out_edges : list of Edge pointers
+    +lat, lon
+    +osm : OsmData
+  }
+  class Edge {
+    +id
+    +target : Node pointer
+    +length_m
+    +osm_way_id
+  }
+  class PhysicalEnvironment {
+    +nodes() and edges() with the fields asked
   }
 
-  GeoPipeline o-- DataSource
-  GeoPipeline o-- Translator
-  GeoPipeline --> RawStore
   DataSource <|.. OsmSource
-  Translator <|.. OsmGraphTranslator
-  RawStore <|.. JsonRawStore
-  RawStore <|.. HttpRawStore
-  DataSource ..> Translator : source file
-  Translator ..> RawDataset : «create»
-  RawStore o-- "*" RawDataset
-  RawStore ..> Query : answers
-  RawDataset <|-- GraphDataset
-  RawDataset *-- "*" RawFeature
-  RawFeature <|-- NodeFeature
-  RawFeature <|-- EdgeFeature
-  note for Query "Its result is the base map: a piece of a stored dataset, e.g. Tokyo out of Kanto"
+  GenericTranslator <|-- OsmTranslator : Structure = Graph
+  GenericTranslator <|-- EnvironmentSelector : Structure = PhysicalEnvironment
+  DataSource ..> OsmTranslator : source file
+  OsmTranslator ..> Graph : processes
+  GeospatialRegionReader ..> RegionSaver : tile size
+  GeospatialRegionReader ..> RegionLoader : tile size
+  RegionSaver ..> Graph : saves as tiles
+  RegionLoader ..> Graph : loads tiles
+  PhysicalEnvironmentLoader ..> RegionLoader : tiles of the area
+  PhysicalEnvironmentLoader ..> PhysicalEnvironment : creates
+  EnvironmentSelector ..> PhysicalEnvironmentReader : settings
+  Graph *-- "*" Node
+  Graph *-- "*" Edge
+  Node --> Edge : out_edges
+  Edge --> Node : target

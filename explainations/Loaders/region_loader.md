@@ -1,7 +1,7 @@
 # region_loader — loads the tiles of data/regions into one graph
 
-Code: `src/Loaders/region_loader.hpp/.cpp` · Tests: `tests/Loaders/region_loader/region_loader_unit_test.cpp`,
-`tests/Loaders/region_loader/region_loader_relation_test.cpp` (save then load)
+Code: `src/Loaders/region_loader.hpp/.cpp` · Tests: `tests/Loaders/region_loader_unit_test.cpp`,
+`tests/Loaders/region_loader_relation_test.cpp` (save then load)
 
 ## What it is
 

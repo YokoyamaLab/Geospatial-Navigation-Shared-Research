@@ -1,6 +1,6 @@
 # physical_environment_reader — settings of a physical environment
 
-Code: `src/Readers/physical_environment_reader.hpp/.cpp` · Tests: `tests/Readers/physical_environment_reader/physical_environment_reader_unit_test.cpp`
+Code: `src/Readers/physical_environment_reader.hpp/.cpp` · Tests: `tests/Readers/physical_environment_reader_unit_test.cpp`
 
 ## What it is
 
@@ -11,14 +11,15 @@ nodes to keep, and which data of the [graph](../Structures/graph.md) they carry.
 
 ```mermaid
 flowchart LR
-  R["PhysicalEnvironmentReader<br/>what to take"] --> S["Environment selector<br/>(planned)"]
-  Q["Query module<br/>(planned)"] --> S
-  T["data/regions/<br/>tiles"] --> Q
-  S --> P["Physical environment<br/>saved in data/area/"]
+  R["PhysicalEnvironmentReader<br/>the query: area, what to take"] --> L["Physical environment loader<br/>(planned): area from data/regions/"]
+  L --> S["EnvironmentSelector<br/>P.E. in, P.E. out"]
+  R --> S
+  S --> V["Physical environment saver<br/>(planned): one JSON in data/area/"]
 ```
 
-The environment selector works like a translator: it takes the settings, uses the query module to
-cut the area out of the tiles, and builds the structure of the experiment with only what is asked.
+The physical environment loader (planned) takes the area of these settings and loads it from the tiles
+of `data/regions/`, every field filled. The [environment selector](../GIS/environment_selector.md), a
+translator (physical environment in, physical environment out), then keeps only what is asked.
 
 ## JSON
 

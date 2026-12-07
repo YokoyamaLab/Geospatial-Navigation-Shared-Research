@@ -1,7 +1,7 @@
 # region_saver — saves a graph into the tiles of data/regions
 
-Code: `src/Savers/region_saver.hpp/.cpp` · Tests: `tests/Savers/region_saver/region_saver_unit_test.cpp`,
-and with the loader `tests/Loaders/region_loader/region_loader_relation_test.cpp`
+Code: `src/Savers/region_saver.hpp/.cpp` · Tests: `tests/Savers/region_saver_unit_test.cpp`,
+and with the loader `tests/Loaders/region_loader_relation_test.cpp`
 
 ## What it is
 
