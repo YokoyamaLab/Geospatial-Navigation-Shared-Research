@@ -10,9 +10,12 @@
 namespace geospatial {
 
 // Settings of one physical environment (an area, built from data/regions and saved in data/area):
-// the area, which edges and nodes to keep, and which data of the Graph (src/Structures/graph.hpp)
+// its name, the area, which edges and nodes to keep, and which data of the Graph (src/Structures/graph.hpp)
 // to take for them. An edge has no OSM data of its own: it takes the data of its way.
 struct PhysicalEnvironmentSettings {
+    std::string experiment;               // name of the experiment, e.g. "basic"
+    std::string region;                   // name of the place, e.g. "tokyo_station": saved as <experiment>_<region>.json
+
     double min_lat = 0;                   // area, in degrees
     double min_lon = 0;
     double max_lat = 0;
@@ -34,7 +37,7 @@ struct PhysicalEnvironmentSettings {
     bool node_relations = false;          // Node::osm.relations
 };
 
-// Reads the JSON of the physical environment ("script": "physical_environment", "version": 1).
+// Reads the physical environment query ("script": "physical_environment", "version": 1).
 // Use: PhysicalEnvironmentSettings settings = PhysicalEnvironmentReader(file).read();
 class PhysicalEnvironmentReader : public GenericReader {
 public:
@@ -45,6 +48,9 @@ public:
     PhysicalEnvironmentSettings read();
 
 private:
+    // Returns the name at `key`, usable in a file name: not empty, only letters, digits, '_' and '-'.
+    std::string get_name(const std::string& key);
+
     // Returns the list of OSM tags at `key`, each checked to be written "key=value".
     std::vector<std::string> get_tags(const std::string& key);
 

@@ -1,0 +1,482 @@
+Start testing: Dec 07 23:56 東京 (標準時)
+----------------------------------------------------------
+1/23 Testing: graph_unit_test
+1/23 Test: graph_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/graph_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"graph_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_add_node
+[run] test_add_edge
+[run] test_remove_edge
+[run] test_copy_and_move
+[run] test_node_and_edge
+[run] test_nodes_and_edges
+[run] test_way_of
+[ok] all checks passed
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"graph_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"graph_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/23 Testing: graph_relation_test
+2/23 Test: graph_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/graph_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"graph_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_add_node_node
+[run] test_pointers_survive_insertions
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"graph_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"graph_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/23 Testing: osm_translator_unit_test
+3/23 Test: osm_translator_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/osm_translator_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"osm_translator_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] add_osm_node
+[run] add_osm_relation
+[run] add_osm_way
+[run] add_way_edges
+[run] attach_memberships
+[run] detach_memberships
+[run] has_indexed_node
+[run] haversine_m
+[run] in_box
+[run] index_osm_nodes
+[run] remove_way_edges
+[run] to_osm_data
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"osm_translator_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"osm_translator_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/23 Testing: osm_translator_relation_test
+4/23 Test: osm_translator_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/osm_translator_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"osm_translator_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_add_osm_node_and_way_then_add_way_edges
+[run] test_remove_way_edges_then_add_way_edges
+[run] test_add_osm_elements_then_attach_memberships
+[run] test_detach_memberships_then_attach_memberships
+[ok] all checks passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"osm_translator_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"osm_translator_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/23 Testing: osm_translator_e2e_test
+5/23 Test: osm_translator_e2e_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/osm_translator_e2e_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"osm_translator_e2e_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_translate
+[run] test_translate_box
+[run] test_translate_bad_files
+[run] test_translate_keeps_existing_graph
+[run] test_translate_updates
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"osm_translator_e2e_test" end time: Dec 07 23:56 東京 (標準時)
+"osm_translator_e2e_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/23 Testing: generic_reader_unit_test
+6/23 Test: generic_reader_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/generic_reader_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"generic_reader_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_constructor
+[run] test_get
+[run] test_fail
+[run] test_check_box
+[ok] all checks passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"generic_reader_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"generic_reader_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/23 Testing: geospatial_region_reader_unit_test
+7/23 Test: geospatial_region_reader_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/geospatial_region_reader_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"geospatial_region_reader_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_constructor
+[run] test_read
+[ok] all checks passed
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"geospatial_region_reader_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"geospatial_region_reader_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/23 Testing: physical_environment_reader_unit_test
+8/23 Test: physical_environment_reader_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_reader_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_reader_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_constructor
+[run] test_read
+[ok] all checks passed
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_reader_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_reader_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/23 Testing: region_saver_unit_test
+9/23 Test: region_saver_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/region_saver_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"region_saver_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_save
+[run] test_save_one_way_across
+[run] test_save_refuses
+[ok] all checks passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"region_saver_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"region_saver_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/23 Testing: physical_environment_saver_unit_test
+10/23 Test: physical_environment_saver_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_saver_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_saver_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_file
+[run] test_save
+[ok] all checks passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_saver_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_saver_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/23 Testing: physical_environment_saver_relation_test
+11/23 Test: physical_environment_saver_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_saver_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_saver_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_read_then_save
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_saver_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_saver_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/23 Testing: region_loader_unit_test
+12/23 Test: region_loader_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/region_loader_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"region_loader_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_load
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"region_loader_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"region_loader_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/23 Testing: region_loader_relation_test
+13/23 Test: region_loader_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/region_loader_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"region_loader_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_save_then_load_all
+[run] test_save_then_load_one_tile
+[run] test_save_then_load_south_west
+[ok] all checks passed
+<end of output>
+Test time =   0.26 sec
+----------------------------------------------------------
+Test Passed.
+"region_loader_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"region_loader_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/23 Testing: physical_environment_loader_unit_test
+14/23 Test: physical_environment_loader_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_loader_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_loader_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_from_graph
+[run] test_load
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_loader_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_loader_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/23 Testing: physical_environment_loader_relation_test
+15/23 Test: physical_environment_loader_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_loader_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_loader_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_save_then_load
+[ok] all checks passed
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_loader_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_loader_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/23 Testing: physical_environment_unit_test
+16/23 Test: physical_environment_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_add_node
+[run] test_add_edge
+[run] test_node_and_edge
+[run] test_nodes_and_edges
+[run] test_copy_and_move
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/23 Testing: physical_environment_relation_test
+17/23 Test: physical_environment_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/physical_environment_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"physical_environment_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_add_node_then_add_edge
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"physical_environment_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"physical_environment_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/23 Testing: generic_translator_unit_test
+18/23 Test: generic_translator_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/generic_translator_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"generic_translator_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_translate
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"generic_translator_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"generic_translator_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/23 Testing: environment_selector_unit_test
+19/23 Test: environment_selector_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/environment_selector_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"environment_selector_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_translate_keeps_what_is_asked
+[run] test_translate_keeps_the_largest_component
+[run] test_translate_copies_the_fields_asked
+[run] test_translate_with_empty_lists
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"environment_selector_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"environment_selector_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/23 Testing: environment_selector_relation_test
+20/23 Test: environment_selector_relation_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/environment_selector_relation_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"environment_selector_relation_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_read_then_translate
+[ok] all checks passed
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"environment_selector_relation_test" end time: Dec 07 23:56 東京 (標準時)
+"environment_selector_relation_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/23 Testing: choose_file_unit_test
+21/23 Test: choose_file_unit_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/choose_file_unit_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"choose_file_unit_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_choose_file
+[ok] all checks passed
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"choose_file_unit_test" end time: Dec 07 23:56 東京 (標準時)
+"choose_file_unit_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/23 Testing: osm_to_graph_e2e_test
+22/23 Test: osm_to_graph_e2e_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/osm_to_graph_e2e_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"osm_to_graph_e2e_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_osm_to_graph
+tiny.osm.pbf -> graph: 4 nodes, 6 edges, 2 ways, 2 relations
+tiles saved in C:\Users\screp\AppData\Local\Temp\osm_to_graph_e2e_test\regions
+[run] test_osm_to_graph_box
+tiny.osm.pbf -> graph: 3 nodes, 4 edges, 2 ways, 2 relations
+tiles saved in C:\Users\screp\AppData\Local\Temp\osm_to_graph_box_e2e_test\regions
+[run] test_osm_to_graph_refuses
+tiny.osm.pbf -> graph: 4 nodes, 6 edges, 2 ways, 2 relations
+cannot write the tiles in C:\Users\screp\AppData\Local\Temp\osm_to_graph_refuses_e2e_test\regions
+[ok] all checks passed
+<end of output>
+Test time =   0.14 sec
+----------------------------------------------------------
+Test Passed.
+"osm_to_graph_e2e_test" end time: Dec 07 23:56 東京 (標準時)
+"osm_to_graph_e2e_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/23 Testing: graph_to_physical_environment_e2e_test
+23/23 Test: graph_to_physical_environment_e2e_test
+Command: "C:/Geospatial-Navigation-Shared-Research/build/graph_to_physical_environment_e2e_test.exe"
+Directory: C:/Geospatial-Navigation-Shared-Research/build
+"graph_to_physical_environment_e2e_test" start time: Dec 07 23:56 東京 (標準時)
+Output:
+----------------------------------------------------------
+[run] test_graph_to_physical_environment
+area loaded: 3 nodes, 4 edges
+kept: 3 nodes, 4 edges
+saved in C:\Users\screp\AppData\Local\Temp\graph_to_pe_e2e_test\area\basic_test.json
+[run] test_osm_to_physical_environment
+tiny.osm.pbf -> graph: 4 nodes, 6 edges, 2 ways, 2 relations
+tiles saved in C:\Users\screp\AppData\Local\Temp\osm_to_pe_e2e_test\regions
+area loaded: 4 nodes, 6 edges
+kept: 4 nodes, 6 edges
+saved in C:\Users\screp\AppData\Local\Temp\osm_to_pe_e2e_test\area\basic_both.json
+area loaded: 4 nodes, 6 edges
+kept: 3 nodes, 4 edges
+saved in C:\Users\screp\AppData\Local\Temp\osm_to_pe_e2e_test\area\basic_road.json
+[run] test_graph_to_physical_environment_refuses
+tiny.osm.pbf -> graph: 4 nodes, 6 edges, 2 ways, 2 relations
+tiles saved in C:\Users\screp\AppData\Local\Temp\graph_to_pe_refuses_e2e_test\regions
+area loaded: 4 nodes, 6 edges
+kept: 0 nodes, 0 edges
+cannot write C:\Users\screp\AppData\Local\Temp\graph_to_pe_refuses_e2e_test\area\basic_x.json
+[ok] all checks passed
+<end of output>
+Test time =   0.18 sec
+----------------------------------------------------------
+Test Passed.
+"graph_to_physical_environment_e2e_test" end time: Dec 07 23:56 東京 (標準時)
+"graph_to_physical_environment_e2e_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 07 23:56 東京 (標準時)
+
+e2e =   0.39 sec*proc
+
+gis =   0.39 sec*proc
+
+loaders =   0.48 sec*proc
+
+readers =   0.36 sec*proc
+
+relation =   0.69 sec*proc
+
+savers =   0.23 sec*proc
+
+scripts =   0.38 sec*proc
+
+structures =   0.24 sec*proc
+
+unit =   1.00 sec*proc
+

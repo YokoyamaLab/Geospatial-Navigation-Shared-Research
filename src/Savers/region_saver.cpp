@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
 
 namespace geospatial {
 
@@ -20,12 +21,21 @@ static nlohmann::json osm_json(const OsmData& osm) {
     return nlohmann::json{{"osm_id", osm.osm_id}, {"tags", osm.tags}, {"meta", meta}, {"relations", relations}};
 }
 
-// Returns the JSON of the tile `file` in `files`, created with its four empty lists if needed.
+// Returns the JSON of one node: its OSM data and its position.
+static nlohmann::json node_json(const Node& node) {
+    nlohmann::json json = osm_json(node.osm);
+    json["lat"] = node.lat;
+    json["lon"] = node.lon;
+    return json;
+}
+
+// Returns the JSON of the tile `file` in `files`, created with its five empty lists if needed.
 static nlohmann::json& file_of(std::map<std::filesystem::path, nlohmann::json>& files, const std::filesystem::path& file) {
     auto [it, added] = files.try_emplace(file);
     if (added)
-        it->second = nlohmann::json{{"nodes", nlohmann::json::array()}, {"edges", nlohmann::json::array()},
-                                    {"ways", nlohmann::json::array()}, {"relations", nlohmann::json::array()}};
+        it->second = nlohmann::json{{"nodes", nlohmann::json::array()}, {"linked_nodes", nlohmann::json::array()},
+                                    {"edges", nlohmann::json::array()}, {"ways", nlohmann::json::array()},
+                                    {"relations", nlohmann::json::array()}};
     return it->second;
 }
 
@@ -48,21 +58,31 @@ bool RegionSaver::save(const Graph& graph) const {
     std::map<std::filesystem::path, nlohmann::json> files;               // one JSON per tile file
     std::unordered_map<std::int64_t, std::filesystem::path> node_tiles;  // OSM node id -> its tile file
 
-    // Nodes go into the tile of their position; edges into the tile of their source node.
+    // Nodes go into the tile of their position.
     for (const auto& [id, node] : graph.nodes()) {
         if (node.osm.osm_id == 0) return false;
-        const std::filesystem::path tile = tile_file(node.lat, node.lon);
-        node_tiles[node.osm.osm_id] = tile;
-        nlohmann::json json = osm_json(node.osm);
-        json["lat"] = node.lat;
-        json["lon"] = node.lon;
-        file_of(files, tile)["nodes"].push_back(json);
-        for (const Edge* edge : node.out_edges)
-            file_of(files, tile)["edges"].push_back(nlohmann::json{{"source", node.osm.osm_id},
-                                                                   {"target", edge->target->osm.osm_id},
-                                                                   {"length_m", edge->length_m},
-                                                                   {"way", edge->osm_way_id}});
+        node_tiles[node.osm.osm_id] = tile_file(node.lat, node.lon);
+        file_of(files, node_tiles.at(node.osm.osm_id))["nodes"].push_back(node_json(node));
     }
+
+    // An edge goes into the tiles of its two nodes; each of these tiles also gets a copy of the other node in
+    // "linked_nodes", so a tile alone keeps every connection of its nodes.
+    std::set<std::pair<std::filesystem::path, std::int64_t>> linked;  // (tile, OSM node id) already copied
+    for (const auto& [id, node] : graph.nodes())
+        for (const Edge* edge : node.out_edges) {
+            const Node& target = *edge->target;
+            const std::filesystem::path& source_tile = node_tiles.at(node.osm.osm_id);
+            const std::filesystem::path& target_tile = node_tiles.at(target.osm.osm_id);
+            const nlohmann::json json{{"source", node.osm.osm_id}, {"target", target.osm.osm_id},
+                                      {"length_m", edge->length_m}, {"way", edge->osm_way_id}};
+            file_of(files, source_tile)["edges"].push_back(json);
+            if (target_tile == source_tile) continue;
+            file_of(files, target_tile)["edges"].push_back(json);
+            if (linked.insert({source_tile, target.osm.osm_id}).second)
+                file_of(files, source_tile)["linked_nodes"].push_back(node_json(target));
+            if (linked.insert({target_tile, node.osm.osm_id}).second)
+                file_of(files, target_tile)["linked_nodes"].push_back(node_json(node));
+        }
 
     // Ways go into every tile holding one of their nodes.
     std::map<std::int64_t, std::set<std::filesystem::path>> way_tiles;

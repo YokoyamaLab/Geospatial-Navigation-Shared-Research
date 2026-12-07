@@ -37,11 +37,13 @@ Words used in this doc:
 architecture.md        this file: explains the whole project
 CMakeLists.txt         builds the code, main and the tests
 main.cpp               entry point: launches tests, data processing and simulations
+scripts/               the data processing lines run by main
+  GIS/                 osm_to_graph (OSM -> Graph -> tiles), graph_to_physical_environment (tiles -> data/area)
 data/                  data used or produced, by type
-  OSM/                 source extracts, e.g. kanto-latest.osm.pbf
+  OSM/                 source extracts, e.g. kanto-261203.osm.pbf
+  query/               queries of the scripts (settings JSON), e.g. geospatial_region_basic.json
   regions/             the region as graph tiles, e.g. 40x60/53_139.json (written by RegionSaver)
-  area/                the physical environments built for the experiments (JSON)
-  scripts/             settings JSON of the scripts, written by hand
+  area/                the physical environments built for the experiments, e.g. basic_tokyo_station.json
 src/                   code, one folder per module
   Structures/          graph.hpp/.cpp, physical_environment.hpp/.cpp
   Readers/             generic_reader, and one reader per kind of script that inherits from it
@@ -57,23 +59,26 @@ tests/                 same module folders as src/
   GIS/                 osm_translator/ (with fixtures/), generic_translator/, environment_selector/
   Readers/             one test file per reader, and write_json.hpp
   Savers/              one test file per saver, and region_test_graph.hpp (graph shared with the loader tests)
-  Loaders/             one test file per loader, and region_loader_relation_test.cpp (save then load)
+  Loaders/             one test file per loader, and the relation tests save then load
+  scripts/GIS/         one e2e test per script, on a test data folder
 explainations/         same module folders as src/: one .md per component
   diagrams/            diagram sources (.mmd) and images
   Structures/          graph.md, physical_environment.md
   GIS/                 generic_translator.md, osm_translator.md, environment_selector.md
   Readers/             generic_reader.md, one .md per reader
-  Savers/              one .md per saver
-  Loaders/             one .md per loader
+  Savers/              generic_saver.md, one .md per saver
+  Loaders/             generic_loader.md, one .md per loader
+  scripts/GIS/         one .md per script
 ```
 
 | Module | Role |
 | --- | --- |
 | `Structures` | Data structures shared by every module. Today: the graph and the physical environment. |
-| `Readers` | Read the settings JSON of the scripts (`data/scripts/`): one reader per kind of script. |
+| `Readers` | Read the queries of the scripts (`data/query/`): one reader per kind of query. |
 | `Savers` | Write a structure into `data/` and say `true` or `false`: one saver per structure. |
 | `Loaders` | Read a structure back from `data/`: one loader per structure. |
 | `GIS` | Retrieval and translation of geospatial data: every translator inherits from `GenericTranslator`. |
+| `scripts` | The data processing lines (`scripts/GIS`): each reads its queries and chains readers, translators, loaders and savers. Run by `main processing`. |
 | `Simulation` | The physical world during an episode. |
 | `Methods` | The research methods (ALMAA, DMAS, …). |
 | `EventLogsMetricsAnalytics` | Event logs, metrics and analytics of the runs. |
@@ -102,13 +107,19 @@ On Linux or macOS, the last line is `./build/main tests structures`.
 
 | Command | Does |
 | --- | --- |
-| `main` | Shows the menu, then asks `<category> <action>` |
+| `main` | Shows the menu, then asks `<category> <action> [queries]` |
 | `main help` | Shows the menu only |
 | `main tests all` | Runs every test |
 | `main tests structures` | Runs every test of `Structures` |
 | `main tests structures-unit`, `main tests structures-relation` | Runs one level only |
-| `main tests readers`, `main tests savers`, `main tests loaders` | Runs every test of one module |
-| `main processing …`, `main simulation …` | Nothing yet |
+| `main tests readers`, `main tests savers`, `main tests loaders`, `main tests scripts` | Runs every test of one module |
+| `main processing osm-to-graph geospatial_region_basic.json` | Script OSM → Graph: the box of the `.pbf` into the tiles of `data/regions/` ([osm_to_graph.md](explainations/scripts/GIS/osm_to_graph.md)) |
+| `main processing graph-to-pe geospatial_region_basic.json physical_environment_basic.json` | Script Graph → physical environment: the area into `data/area/basic_tokyo_station.json` ([graph_to_physical_environment.md](explainations/scripts/GIS/graph_to_physical_environment.md)) |
+| `main simulation …` | Nothing yet |
+
+The queries are file names of `data/query/`; `main` finds `data/` by itself (its path is set by CMake), from any
+folder. Build in Release for real `.pbf` files (`cmake --build build --config Release`, then
+`build\Release\main.exe ...`): libosmium is many times slower in Debug.
 
 - **Add an action:** one line in `print_menu()` and one `if` in the function of its category (`tests`, `processing` or `simulation`) in `main.cpp`.
 - **Add a test file:** one block in `CMakeLists.txt` (`add_executable`, `target_link_libraries`, `add_test`, labels).
@@ -120,13 +131,13 @@ On Linux or macOS, the last line is `./build/main tests structures`.
 | --- | --- |
 | `Structures`: graph, physical environment | Built and tested (unit and relation tests) |
 | `Readers`: generic reader, geospatial region reader, physical environment reader | Built and tested (unit tests) |
-| `Savers`: generic saver, region saver | Built and tested (unit tests) |
-| `Loaders`: generic loader, region loader | Built and tested (unit tests, and save-then-load relation test) |
-| `main.cpp` | Built: runs the tests; processing and simulation actions come with their modules |
-| GIS: translators | Built: `GenericTranslator<Structure>`; `OsmTranslator` (graph → graph, unit, relation and e2e tests); `EnvironmentSelector` (physical environment → physical environment, unit and relation tests) |
-| GIS: geospatial region script | Planned: picks the `.pbf` of `data/OSM` from their headers, translates them, saves the tiles |
+| `Savers`: generic saver, region saver, physical environment saver | Built and tested (unit and relation tests) |
+| `Loaders`: generic loader, region loader, physical environment loader | Built and tested (unit tests, and save-then-load relation tests) |
+| `main.cpp` | Built: runs the tests and the two GIS scripts; simulation actions come with their module |
+| GIS: translators | Built: `GenericTranslator<Structure>`; `OsmTranslator` (graph → graph, with a box; unit, relation and e2e tests); `EnvironmentSelector` (physical environment → physical environment, largest connected component; unit and relation tests) |
+| `scripts/GIS`: OSM → Graph, Graph → physical environment | Built and tested (e2e tests), checked on real OSM data |
 | GIS: retrieval | Planned |
-| Physical environment: loader and saver | Planned: the loader takes the area from `data/regions/`, every field filled; the saver writes one JSON in `data/area/`, named after the experiment and the region |
+| Whole Kanto at once | Not possible yet: saving needs about 4 KB of memory per node (50 million nodes); a box is translated instead |
 | Simulation, event stream, methods | Planned, as described below |
 
 ## Principle
@@ -138,9 +149,9 @@ The GIS has four steps:
 | Step | Role | Port (interface) | First adapter |
 | --- | --- | --- | --- |
 | Retrieval | Download the source data of a region (e.g. Kanto) | `DataSource` | `OsmSource`: Geofabrik `.osm.pbf` extract |
-| Translation | Take a structure, return it processed | `GenericTranslator<Structure>` | `OsmTranslator`: adds every OSM node, way and relation to a `Graph`; `EnvironmentSelector`: keeps in a `PhysicalEnvironment` only what is asked |
-| Storage | Save the region as tiles, load the tiles an area touches | `GenericSaver`, `GenericLoader` | `RegionSaver`, `RegionLoader`: JSON tiles in `data/regions/` (built) |
-| Physical environment | Load the area as a physical environment, keep what is asked, save it | Readers, loaders, translators, savers | Physical environment reader and environment selector (built); its loader and saver (planned) |
+| Translation | Take a structure, return it processed | `GenericTranslator<Structure>` | `OsmTranslator`: adds the OSM nodes of a box, the ways touching them and every relation to a `Graph`; `EnvironmentSelector`: keeps in a `PhysicalEnvironment` only what is asked, as one connected piece |
+| Storage | Save the region as tiles, load the tiles an area touches | `GenericSaver`, `GenericLoader` | `RegionSaver`, `RegionLoader`: JSON tiles in `data/regions/`, each with its linked nodes (built) |
+| Physical environment | Load the area as a physical environment, keep what is asked, save it | Readers, loaders, translators, savers | Physical environment reader, loader, environment selector and saver (built), chained by the script Graph → physical environment |
 
 There are **two translation levels**. In the GIS: source data → the `Graph`. Inside each method: the method may translate what it reads into its own structure (OEs and cost matrix for ALMAA, POI graph for DMAS); that stays inside the method. The GIS knows neither the simulation nor the methods.
 
@@ -214,7 +225,7 @@ flowchart TB
   style FL fill:#fff7f0,stroke:#e8710a,stroke-width:2px
 ```
 
-- **GIS, once:** retrieve the OSM data, translate it into a graph, save it as region tiles. For an experiment, the environment selector cuts the area out of the tiles and builds the physical environment, saved in `data/area/`; that file never changes.
+- **GIS, once:** retrieve the OSM data, translate it into a graph, save it as region tiles. For an experiment, the physical environment loader cuts the area out of the tiles, the environment selector keeps what is asked, and the saver writes it in `data/area/`; that file never changes.
 - **Flink is the clock:** (1) it orders the simulation to execute step t; (2) the simulation answers when done, with the events it has planned for later steps.
 - **The physical environment** (in green) is loaded at the start of a run, with only what the experiment asked for, then changes at every step: added or closed edges, congestion, agent moves. Only the `SimulationEngine` writes it.
 - **The method sits inside the simulation:** it reads the physical environment (read-only) and sends actions to the engine. How it represents the world internally is its own business.
@@ -240,6 +251,7 @@ classDiagram
     +translate(Structure) Structure
   }
   class OsmTranslator {
+    +OsmTranslator(file, box)
     +translate(Graph) Graph
   }
   class GeospatialRegionReader {
@@ -255,8 +267,10 @@ classDiagram
     +load(box) Graph
   }
   class PhysicalEnvironmentLoader {
-    <<planned>>
     +load(area) PhysicalEnvironment
+  }
+  class PhysicalEnvironmentSaver {
+    +save(PhysicalEnvironment) bool
   }
   class EnvironmentSelector {
     +translate(PhysicalEnvironment) PhysicalEnvironment
@@ -298,6 +312,7 @@ classDiagram
   PhysicalEnvironmentLoader ..> RegionLoader : tiles of the area
   PhysicalEnvironmentLoader ..> PhysicalEnvironment : creates
   EnvironmentSelector ..> PhysicalEnvironmentReader : settings
+  PhysicalEnvironmentSaver ..> PhysicalEnvironment : one JSON in data/area
   Graph *-- "*" Node
   Graph *-- "*" Edge
   Node --> Edge : out_edges
@@ -305,11 +320,12 @@ classDiagram
 ```
 
 - `DataSource` (planned) retrieves the source file of one data type. `OsmSource` downloads the region's `.osm.pbf` extract from Geofabrik, once.
-- Every translator inherits from `GenericTranslator<Structure>` (built, `src/GIS`): it takes a structure and returns it processed, the same structure in and out; its settings go in its constructor. `OsmTranslator` adds every OSM node, way and relation of a `.pbf` to a `Graph`. A Flickr translator will be one more `GenericTranslator<Graph>`. See [explainations/GIS/generic_translator.md](explainations/GIS/generic_translator.md).
+- Every translator inherits from `GenericTranslator<Structure>` (built, `src/GIS`): it takes a structure and returns it processed, the same structure in and out; its settings go in its constructor. `OsmTranslator` adds the OSM nodes of a box of a `.pbf`, the ways touching them and every relation to a `Graph` (no box: the whole file). A Flickr translator will be one more `GenericTranslator<Graph>`. See [explainations/GIS/generic_translator.md](explainations/GIS/generic_translator.md).
 - `Graph` (built, `src/Structures`) holds the nodes and edges, linked by pointers, and every OSM datum. See [explainations/Structures/graph.md](explainations/Structures/graph.md).
-- The readers (built, `src/Readers`) read the settings JSON written by hand in `data/scripts/`; each inherits from `GenericReader`. See [explainations/Readers/generic_reader.md](explainations/Readers/generic_reader.md).
-- `RegionSaver` and `RegionLoader` (built, `src/Savers`, `src/Loaders`) save the graph as tiles and load the tiles a box touches, with the tile size of the geospatial region reader; each inherits from `GenericSaver` or `GenericLoader`. See [explainations/Savers/region_saver.md](explainations/Savers/region_saver.md).
-- The physical environment loader (planned) loads the area of the physical environment reader from the tiles, as a `PhysicalEnvironment` with every field. The `EnvironmentSelector` (built, `src/GIS`), a `GenericTranslator<PhysicalEnvironment>`, then keeps only what the reader asks for. See [explainations/GIS/environment_selector.md](explainations/GIS/environment_selector.md).
+- The readers (built, `src/Readers`) read the queries of `data/query/`; each inherits from `GenericReader`. See [explainations/Readers/generic_reader.md](explainations/Readers/generic_reader.md).
+- `RegionSaver` and `RegionLoader` (built, `src/Savers`, `src/Loaders`) save the graph as tiles and load the tiles a box touches, with the tile size of the geospatial region reader; each inherits from `GenericSaver` or `GenericLoader`. Each tile also holds a copy of the nodes of other tiles linked to its own (`linked_nodes`), so no connection is lost between the files. See [explainations/Savers/region_saver.md](explainations/Savers/region_saver.md).
+- The `PhysicalEnvironmentLoader` (built, `src/Loaders`) loads the area of the physical environment reader from the tiles, as a `PhysicalEnvironment` with every field. The `EnvironmentSelector` (built, `src/GIS`), a `GenericTranslator<PhysicalEnvironment>`, then keeps only what the reader asks for, and only its largest connected component. The `PhysicalEnvironmentSaver` (built, `src/Savers`) writes it in `data/area/<experiment>_<region>.json`. See [explainations/GIS/environment_selector.md](explainations/GIS/environment_selector.md).
+- The scripts of `scripts/GIS` chain them: [OSM → Graph](explainations/scripts/GIS/osm_to_graph.md) and [Graph → physical environment](explainations/scripts/GIS/graph_to_physical_environment.md).
 
 How to read the arrows: hollow triangle = inherits from (dashed: implements an interface); filled diamond = is made of; dashed arrow = uses or creates.
 
@@ -317,10 +333,10 @@ How to read the arrows: hollow triangle = inherits from (dashed: implements an i
 
 | Data | Format | Where (example) | Kept |
 | --- | --- | --- | --- |
-| Source data | `.osm.pbf`, OSM's compressed binary format | `data/OSM/kanto-latest.osm.pbf` | Until a fresh download is wanted |
-| Settings of the scripts | JSON written by hand | `data/scripts/` | As long as needed |
+| Source data | `.osm.pbf`, OSM's compressed binary format | `data/OSM/kanto-261203.osm.pbf` | Until a fresh download is wanted |
+| Queries of the scripts | JSON written by hand | `data/query/geospatial_region_basic.json` | As long as needed |
 | Region | JSON tiles (format in [region_saver.md](explainations/Savers/region_saver.md)) | `data/regions/40x60/53_139.json` | Until a newer OSM extract is used |
-| Physical environment (area) | JSON, format fixed with its saver (planned) | `data/area/` | During the campaign, then deleted |
+| Physical environment (area) | One JSON, header `area` first (format in [physical_environment_saver.md](explainations/Savers/physical_environment_saver.md)) | `data/area/basic_tokyo_station.json` | During the campaign, then deleted |
 | Loaded graph | `Graph` in C++ (`src/Structures`) | Memory of the running program | One run |
 | Physical environment during an episode, and its overlay | C++ structures (planned) | Memory | One episode |
 
@@ -328,7 +344,10 @@ The tiles are plain JSON, easy to check by hand. If they get too big (a tile of 
 
 ### Queries
 
-The area of an experiment is a box (`min_lat`, `min_lon`, `max_lat`, `max_lon`) written in the physical environment JSON (see [physical_environment_reader.md](explainations/Readers/physical_environment_reader.md)). The physical environment loader (planned) asks `RegionLoader` for the tiles the box touches, then keeps only what lies inside the box. Tokyo's 23 wards are roughly the box 35.52, 139.56, 35.82, 139.92, all in tile 53_139.
+Two queries, both in `data/query/`:
+
+- The geospatial region query (see [geospatial_region_reader.md](explainations/Readers/geospatial_region_reader.md)) names the `.pbf`, the box translated and the tile size. The basic query keeps about 2 km around Tokyo Station.
+- The area of an experiment is a box (`min_lat`, `min_lon`, `max_lat`, `max_lon`) written in the physical environment query (see [physical_environment_reader.md](explainations/Readers/physical_environment_reader.md)), with its names `experiment` and `region`. The physical environment loader asks `RegionLoader` for the tiles the box touches, then keeps only what lies inside the box. Tokyo's 23 wards are roughly the box 35.52, 139.56, 35.82, 139.92, all in tile 53_139; the area must lie inside the box of the geospatial region query.
 
 ### What the physical environment takes from OSM
 
@@ -354,24 +373,24 @@ Which agent type uses which edges (its OE) is decided inside each method, from t
 ```mermaid
 sequenceDiagram
   autonumber
-  participant P as Person (JSON in data/scripts)
-  participant R as Geospatial region script
+  participant P as Person (queries in data/query)
+  participant R as Script OSM to Graph
   participant D as data/ (disk)
-  participant L as Physical environment loader, selector, saver
-  P->>R: geospatial_region.json (tile size)
-  R->>D: read the header of each .pbf of data/OSM (box, date)
-  R->>R: translate the chosen .pbf into a Graph
-  R->>D: RegionSaver: tiles in data/regions/40x60/
-  P->>L: physical_environment.json (area, what to take)
+  participant L as Script Graph to physical environment
+  P->>R: geospatial_region_basic.json (.pbf, box, tile size)
+  R->>D: read the .pbf of data/OSM
+  R->>R: OsmTranslator: the box into a Graph
+  R->>D: RegionSaver: tiles in data/regions/40x60/, with their linked nodes
+  P->>L: physical_environment_basic.json (names, area, what to take)
   L->>D: loader: tiles touched by the area (RegionLoader), cut at the box
-  L->>L: EnvironmentSelector: keep only what is asked
-  L->>D: saver: one JSON in data/area/ (experiment and region)
+  L->>L: EnvironmentSelector: keep what is asked, largest connected component
+  L->>D: saver: data/area/basic_tokyo_station.json
   Note over D: the region tiles stay for the next campaign
 ```
 
-- A region keeps every OSM datum, so it is rebuilt only for a newer OSM extract.
-- The header of a `.pbf` gives its box and date without reading the data, so choosing the files costs O(1) per file.
-- Connectivity is checked when the physical environment is built, for each agent type, as the repo's `GeoBoxConnectivityTest` does.
+- A region keeps every OSM datum of its box, so it is rebuilt only for a newer OSM extract or another box.
+- The environment selector keeps only the largest connected component of what is asked, so every node of a
+  physical environment can reach every other one (as the repo's `GeoBoxConnectivityTest` checked).
 - At the end of a campaign, its files in `data/area/` can be deleted; the region tiles stay.
 
 ## Simulation and event stream — Apache Flink

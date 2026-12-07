@@ -76,6 +76,11 @@ inline geospatial::Graph region_test_graph() {
 }
 
 // Settings of the geospatial region reader used with region_test_graph(): tiles of 40 x 60 minutes.
-inline const geospatial::GeospatialRegionSettings region_test_settings{40, 60};
+inline geospatial::GeospatialRegionSettings region_test_settings() {
+    geospatial::GeospatialRegionSettings settings;
+    settings.tile_lat_minutes = 40;
+    settings.tile_lon_minutes = 60;
+    return settings;
+}
 
 #endif  // TESTS_SAVERS_REGION_TEST_GRAPH_HPP

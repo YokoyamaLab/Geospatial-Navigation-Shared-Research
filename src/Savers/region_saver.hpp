@@ -13,6 +13,8 @@ namespace geospatial {
 // settings of the geospatial region reader: <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json, with
 // row = floor(lat * 60 / tile_lat_minutes) and col = floor(lon * 60 / tile_lon_minutes).
 // With 40 x 60 (JIS 1st mesh), Tokyo is 40x60/53_139.json.
+// A tile holds its nodes, and in "linked_nodes" a copy of the nodes of other tiles linked to them by an edge;
+// an edge crossing two tiles is in both, so a tile alone keeps every connection of its nodes.
 // Nodes are found again by their OSM id, since graph ids restart at 0 in every graph.
 // Use: bool ok = RegionSaver("data/regions", GeospatialRegionReader(json).read()).save(graph);
 class RegionSaver : public GenericSaver {

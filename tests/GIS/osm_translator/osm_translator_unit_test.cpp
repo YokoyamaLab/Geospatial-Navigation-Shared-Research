@@ -22,6 +22,26 @@ osmium::memory::Buffer new_buffer() {
     return osmium::memory::Buffer(1024 * 16, osmium::memory::Buffer::auto_grow::yes);
 }
 
+void test_in_box() {
+    const Box station{35.675, 139.76, 35.69, 139.775};
+    CHECK(in_box(station, 35.68, 139.77));
+    CHECK(in_box(station, 35.675, 139.76) && in_box(station, 35.69, 139.775));  // borders included
+    CHECK(!in_box(station, 35.6749, 139.77) && !in_box(station, 35.6901, 139.77));  // south, north
+    CHECK(!in_box(station, 35.68, 139.7599) && !in_box(station, 35.68, 139.7751));  // west, east
+    CHECK(in_box(Box{}, -90.0, -180.0) && in_box(Box{}, 90.0, 180.0));              // default: whole Earth
+}
+
+void test_has_indexed_node() {
+    auto buffer = new_buffer();
+    const auto inside = osmium::builder::add_way(buffer, _id(10), _nodes({98, 1, 99}));
+    const auto outside = osmium::builder::add_way(buffer, _id(11), _nodes({98, 99}));
+    const auto empty = osmium::builder::add_way(buffer, _id(12));
+    const NodeIndex index{{1, 0}};
+    CHECK(has_indexed_node(buffer.get<osmium::Way>(inside), index));
+    CHECK(!has_indexed_node(buffer.get<osmium::Way>(outside), index));
+    CHECK(!has_indexed_node(buffer.get<osmium::Way>(empty), index));
+}
+
 void test_to_osm_data() {
     auto buffer = new_buffer();
     const auto pos = osmium::builder::add_node(buffer, _id(4), _version(2), _cid(101), _uid(8), _user("bob"),
@@ -172,6 +192,8 @@ void test_attach_memberships() {
 
 int main(int argc, char** argv) {
     const std::map<std::string, void (*)()> tests = {
+        {"in_box", test_in_box},
+        {"has_indexed_node", test_has_indexed_node},
         {"to_osm_data", test_to_osm_data},
         {"haversine_m", test_haversine_m},
         {"index_osm_nodes", test_index_osm_nodes},

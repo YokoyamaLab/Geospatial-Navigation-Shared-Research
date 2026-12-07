@@ -9,19 +9,20 @@ EnvironmentSelector::EnvironmentSelector(PhysicalEnvironmentSettings settings) :
 
 // Returns a new physical environment holding only what the settings ask for.
 PhysicalEnvironment EnvironmentSelector::translate(PhysicalEnvironment environment) const {
+    const std::set<GeoId> kept = largest_component(environment);
     PhysicalEnvironment selected;
     // Edges whose tags have one of "edges", with their two nodes (an edge does not store its source:
-    // it is the node whose out_edges hold it).
+    // it is the node whose out_edges hold it). Its target is in the same component as its source.
     for (const auto& [id, node] : environment.nodes())
         for (const PhysicalEnvironment::Edge* edge : node.out_edges)
-            if (has_tag(edge->tags, settings_.edges)) {
+            if (kept.contains(id) && has_tag(edge->tags, settings_.edges)) {
                 copy_node(node, selected);
                 copy_node(*edge->target, selected);
                 copy_edge(node.id, *edge, selected);
             }
     // Nodes whose tags have one of "nodes".
     for (const auto& [id, node] : environment.nodes())
-        if (has_tag(node.tags, settings_.nodes)) copy_node(node, selected);
+        if (kept.contains(id) && has_tag(node.tags, settings_.nodes)) copy_node(node, selected);
     return selected;
 }
 
@@ -33,6 +34,40 @@ bool EnvironmentSelector::has_tag(const std::map<std::string, std::string>& tags
         if (it != tags.end() && it->second == tag.substr(equal + 1)) return true;
     }
     return false;
+}
+
+// Returns the ids of the nodes of the largest connected component (directions ignored) made of the edges
+// whose tags have one of "edges" and of the nodes whose tags have one of "nodes"; on a tie, the component
+// holding the smallest id.
+std::set<GeoId> EnvironmentSelector::largest_component(const PhysicalEnvironment& environment) const {
+    std::map<GeoId, std::vector<GeoId>> neighbours;  // selected node -> nodes linked by a selected edge
+    for (const auto& [id, node] : environment.nodes()) {
+        if (has_tag(node.tags, settings_.nodes)) neighbours[id];
+        for (const PhysicalEnvironment::Edge* edge : node.out_edges)
+            if (has_tag(edge->tags, settings_.edges)) {
+                neighbours[id].push_back(edge->target->id);
+                neighbours[edge->target->id].push_back(id);
+            }
+    }
+
+    std::set<GeoId> largest;
+    std::set<GeoId> seen;
+    for (const auto& [start, unused] : neighbours) {
+        if (!seen.insert(start).second) continue;  // already in a component
+        std::set<GeoId> component{start};
+        std::vector<GeoId> to_visit{start};
+        while (!to_visit.empty()) {
+            const GeoId id = to_visit.back();
+            to_visit.pop_back();
+            for (const GeoId next : neighbours.at(id))
+                if (seen.insert(next).second) {
+                    component.insert(next);
+                    to_visit.push_back(next);
+                }
+        }
+        if (component.size() > largest.size()) largest = std::move(component);
+    }
+    return largest;
 }
 
 // Returns the tags whose key is in `keys`, or every tag if `keys` is {"*"}.

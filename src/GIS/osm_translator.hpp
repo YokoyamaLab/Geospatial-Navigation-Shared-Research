@@ -22,6 +22,20 @@ namespace geospatial {
 
 using NodeIndex = std::unordered_map<std::int64_t, GeoId>;  // OSM node id -> GeoId
 
+// Box in degrees whose nodes are kept by the translator; the default box is the whole Earth.
+struct Box {
+    double min_lat = -90.0;
+    double min_lon = -180.0;
+    double max_lat = 90.0;
+    double max_lon = 180.0;
+};
+
+// In: box, point (lat, lon in degrees). Out: true if the point is inside the box, borders included.
+bool in_box(const Box& box, double lat, double lon);
+
+// In: OSM way, index. Out: true if one of the way's nodes is in the index (so in the graph).
+bool has_indexed_node(const osmium::Way& way, const NodeIndex& index);
+
 // In: OSM element. Out: its OsmData (id, tags, metadata).
 OsmData to_osm_data(const osmium::OSMObject& object);
 
@@ -52,17 +66,19 @@ void detach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex&
 // In: graph, OSM relation id, index. Does: adds the relation to the OsmData.relations of its members.
 void attach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex& index);
 
-// Translator of the OSM files: adds the elements of a .pbf file to a graph.
+// Translator of the OSM files: adds the elements of a .pbf file to a graph, only the nodes inside a box
+// and the ways touching them (every relation is kept). Without a box, the whole file is translated.
 class OsmTranslator : public GenericTranslator<Graph> {
 public:
-    // In: path of the .pbf file read by translate.
-    explicit OsmTranslator(std::filesystem::path file);
+    // In: path of the .pbf file read by translate, box whose nodes are kept (the whole Earth by default).
+    explicit OsmTranslator(std::filesystem::path file, Box box = {});
 
     // In: graph. Out: the graph with the elements of the .pbf file added or updated; throws if the file is missing or unreadable.
     Graph translate(Graph graph) const override;
 
 private:
     std::filesystem::path file_;
+    Box box_;
 };
 
 }  // namespace geospatial

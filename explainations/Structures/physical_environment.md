@@ -8,7 +8,10 @@ A lighter graph built from the area's [graph](graph.md), with only the nodes, ed
 experiment asks for (see the [physical environment reader](../Readers/physical_environment_reader.md)).
 One class and two structures: `PhysicalEnvironment`, `PhysicalEnvironment::Node`, `PhysicalEnvironment::Edge`
 (inside the class, so that they do not clash with the `Node` and `Edge` of the graph).
-Its content is chosen by the [environment selector](../GIS/environment_selector.md), a translator `PhysicalEnvironment` → `PhysicalEnvironment`.
+It is loaded from the tiles by the [physical environment loader](../Loaders/physical_environment_loader.md),
+every field filled; its content is then chosen by the [environment selector](../GIS/environment_selector.md),
+a translator `PhysicalEnvironment` → `PhysicalEnvironment`, and it is saved in `data/area/` by the
+[physical environment saver](../Savers/physical_environment_saver.md).
 
 ## Elements
 
@@ -94,7 +97,7 @@ for (const PhysicalEnvironment::Edge* e : env.node(1)->out_edges) {
 
 ## Outputs
 
-In memory only.
+In memory only; the [physical environment saver](../Savers/physical_environment_saver.md) writes it in `data/area/`.
 
 ## Tests
 

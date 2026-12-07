@@ -30,6 +30,9 @@ protected:
     // Throws the error "file: key: problem".
     [[noreturn]] void fail(const std::string& key, const std::string& problem) const;
 
+    // Throws if the box (degrees) leaves the Earth or is empty: needs min_lat < max_lat and min_lon < max_lon.
+    void check_box(double min_lat, double min_lon, double max_lat, double max_lon) const;
+
 private:
     std::filesystem::path file_;
     nlohmann::json json_;

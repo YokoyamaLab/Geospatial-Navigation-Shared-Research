@@ -11,6 +11,7 @@ classDiagram
     +translate(Structure) Structure
   }
   class OsmTranslator {
+    +OsmTranslator(file, box)
     +translate(Graph) Graph
   }
   class GeospatialRegionReader {
@@ -26,8 +27,10 @@ classDiagram
     +load(box) Graph
   }
   class PhysicalEnvironmentLoader {
-    <<planned>>
     +load(area) PhysicalEnvironment
+  }
+  class PhysicalEnvironmentSaver {
+    +save(PhysicalEnvironment) bool
   }
   class EnvironmentSelector {
     +translate(PhysicalEnvironment) PhysicalEnvironment
@@ -69,6 +72,7 @@ classDiagram
   PhysicalEnvironmentLoader ..> RegionLoader : tiles of the area
   PhysicalEnvironmentLoader ..> PhysicalEnvironment : creates
   EnvironmentSelector ..> PhysicalEnvironmentReader : settings
+  PhysicalEnvironmentSaver ..> PhysicalEnvironment : one JSON in data/area
   Graph *-- "*" Node
   Graph *-- "*" Edge
   Node --> Edge : out_edges

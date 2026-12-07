@@ -43,8 +43,8 @@ static void test_save_then_load_all() {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_test";
     std::filesystem::remove_all(folder);
     const Graph saved = region_test_graph();
-    CHECK(RegionSaver(folder, region_test_settings).save(saved));
-    const Graph loaded = RegionLoader(folder, region_test_settings).load(-1.0, -1.0, 37.0, 141.0);
+    CHECK(RegionSaver(folder, region_test_settings()).save(saved));
+    const Graph loaded = RegionLoader(folder, region_test_settings()).load(-1.0, -1.0, 37.0, 141.0);
 
     const auto saved_nodes = nodes_of(saved);
     const auto loaded_nodes = nodes_of(loaded);
@@ -79,17 +79,19 @@ static void test_save_then_load_all() {
     }
 }
 
-// save() then load() of the tile of Tokyo only: its nodes, the edges between them, and the ways and
-// relations they need.
+// save() then load() of the tile of Tokyo only: its nodes, their linked nodes, every edge touching its nodes
+// (none lost at the borders), and the ways and relations they need.
 static void test_save_then_load_one_tile() {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_one_test";
     std::filesystem::remove_all(folder);
-    CHECK(RegionSaver(folder, region_test_settings).save(region_test_graph()));
-    const Graph tokyo = RegionLoader(folder, region_test_settings).load(35.60, 139.60, 35.80, 139.90);
+    CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
+    const Graph tokyo = RegionLoader(folder, region_test_settings()).load(35.60, 139.60, 35.80, 139.90);
 
-    CHECK(nodes_of(tokyo).size() == 2 && nodes_of(tokyo).contains(101) && nodes_of(tokyo).contains(102));
-    CHECK(tokyo.edges().size() == 2);  // 101->102 and 102->101; 102->103 and 102->104 leave the tile
-    CHECK(tokyo.ways.size() == 2 && tokyo.relations.size() == 2);
+    CHECK(nodes_of(tokyo).size() == 4);  // 101, 102, and the linked nodes 103 and 104
+    for (std::int64_t osm_id : {101, 102, 103, 104}) CHECK(nodes_of(tokyo).contains(osm_id));
+    CHECK(tokyo.edges().size() == 6);  // 101<->102, 102<->103, 102->104, 104->102
+    CHECK(tokyo.ways.size() == 2 && tokyo.ways.at(900).edges.size() == 4 && tokyo.ways.at(901).edges.size() == 1);
+    CHECK(tokyo.relations.size() == 2);
 }
 
 // save() then load() of a small box just south-west of (0, 0): the loader finds tile -1_-1 (rounded
@@ -97,8 +99,8 @@ static void test_save_then_load_one_tile() {
 static void test_save_then_load_south_west() {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_south_west_test";
     std::filesystem::remove_all(folder);
-    CHECK(RegionSaver(folder, region_test_settings).save(region_test_graph()));
-    const Graph south_west = RegionLoader(folder, region_test_settings).load(-0.2, -0.2, -0.05, -0.05);
+    CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
+    const Graph south_west = RegionLoader(folder, region_test_settings()).load(-0.2, -0.2, -0.05, -0.05);
     CHECK(nodes_of(south_west).size() == 1 && nodes_of(south_west).contains(106));
 }
 

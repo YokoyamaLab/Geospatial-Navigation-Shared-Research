@@ -2,19 +2,25 @@
 #define READERS_GEOSPATIAL_REGION_READER_HPP
 
 #include <filesystem>
+#include <string>
 
 #include "Readers/generic_reader.hpp"
 
 namespace geospatial {
 
-// Settings of the geospatial region script: cuts the .pbf files of data/OSM into the tiles of data/regions.
-// The script finds by itself which .pbf to use for each tile.
+// Settings of the geospatial region query (data/query): which .pbf of data/OSM to translate, the box whose
+// nodes are kept, and the size of the tiles of data/regions.
 struct GeospatialRegionSettings {
     double tile_lat_minutes = 0;  // tile height in minutes of latitude (40 = JIS 1st mesh)
     double tile_lon_minutes = 0;  // tile width in minutes of longitude (60 = JIS 1st mesh)
+    std::string osm_file;         // file of data/OSM, e.g. "kanto-261203.osm.pbf"
+    double min_lat = 0;           // box translated, in degrees: only the nodes inside it are kept
+    double min_lon = 0;
+    double max_lat = 0;
+    double max_lon = 0;
 };
 
-// Reads the JSON of the geospatial region script ("script": "geospatial_region", "version": 1).
+// Reads the geospatial region query ("script": "geospatial_region", "version": 1).
 // Use: GeospatialRegionSettings settings = GeospatialRegionReader(file).read();
 class GeospatialRegionReader : public GenericReader {
 public:

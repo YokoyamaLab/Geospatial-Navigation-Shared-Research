@@ -1,15 +1,15 @@
 sequenceDiagram
   autonumber
-  participant P as Person (JSON in data/scripts)
-  participant R as Geospatial region script
+  participant P as Person (queries in data/query)
+  participant R as Script OSM to Graph
   participant D as data/ (disk)
-  participant L as Physical environment loader, selector, saver
-  P->>R: geospatial_region.json (tile size)
-  R->>D: read the header of each .pbf of data/OSM (box, date)
-  R->>R: translate the chosen .pbf into a Graph
-  R->>D: RegionSaver: tiles in data/regions/40x60/
-  P->>L: physical_environment.json (area, what to take)
+  participant L as Script Graph to physical environment
+  P->>R: geospatial_region_basic.json (.pbf, box, tile size)
+  R->>D: read the .pbf of data/OSM
+  R->>R: OsmTranslator: the box into a Graph
+  R->>D: RegionSaver: tiles in data/regions/40x60/, with their linked nodes
+  P->>L: physical_environment_basic.json (names, area, what to take)
   L->>D: loader: tiles touched by the area (RegionLoader), cut at the box
-  L->>L: EnvironmentSelector: keep only what is asked
-  L->>D: saver: one JSON in data/area/ (experiment and region)
+  L->>L: EnvironmentSelector: keep what is asked, largest connected component
+  L->>D: saver: data/area/basic_tokyo_station.json
   Note over D: the region tiles stay for the next campaign

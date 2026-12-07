@@ -25,4 +25,12 @@ void GenericReader::fail(const std::string& key, const std::string& problem) con
     throw std::runtime_error(file_.string() + ": " + key + ": " + problem);
 }
 
+// Throws if the box (degrees) leaves the Earth or is empty: needs min_lat < max_lat and min_lon < max_lon.
+void GenericReader::check_box(double min_lat, double min_lon, double max_lat, double max_lon) const {
+    if (min_lat < -90 || max_lat > 90) fail("min_lat, max_lat", "must be in [-90, 90]");
+    if (min_lon < -180 || max_lon > 180) fail("min_lon, max_lon", "must be in [-180, 180]");
+    if (min_lat >= max_lat) fail("max_lat", "must be greater than min_lat");
+    if (min_lon >= max_lon) fail("max_lon", "must be greater than min_lon");
+}
+
 }  // namespace geospatial

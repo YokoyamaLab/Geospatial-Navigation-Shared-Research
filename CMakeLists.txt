@@ -36,7 +36,7 @@ if(MSVC)
     target_compile_definitions(gis PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
-# ---- Readers: read the settings JSON of the scripts -----------------------------------
+# ---- Readers: read the queries of the scripts (data/query) ----------------------------
 add_library(readers
     src/Readers/generic_reader.cpp
     src/Readers/geospatial_region_reader.cpp
@@ -47,22 +47,35 @@ target_link_libraries(readers PUBLIC nlohmann_json::nlohmann_json)
 # ---- Savers: write the structures into data/ -------------------------------------------
 add_library(savers
     src/Savers/generic_saver.cpp
-    src/Savers/region_saver.cpp)
+    src/Savers/region_saver.cpp
+    src/Savers/physical_environment_saver.cpp)
 target_include_directories(savers PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(savers PUBLIC graph readers)
+target_link_libraries(savers PUBLIC graph physical_environment readers)
 
 # ---- Loaders: read the structures back from data/ --------------------------------------
 add_library(loaders
     src/Loaders/generic_loader.cpp
-    src/Loaders/region_loader.cpp)
+    src/Loaders/region_loader.cpp
+    src/Loaders/physical_environment_loader.cpp)
 target_include_directories(loaders PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(loaders PUBLIC graph readers)
+target_link_libraries(loaders PUBLIC graph physical_environment readers)
+
+# ---- Scripts: the data processing lines run by main (OSM -> Graph, Graph -> physical environment),
+# and the choice of their query in the console
+add_library(scripts
+    scripts/choose_file.cpp
+    scripts/GIS/osm_to_graph.cpp
+    scripts/GIS/graph_to_physical_environment.cpp)
+target_include_directories(scripts PUBLIC ${CMAKE_SOURCE_DIR})
+target_link_libraries(scripts PUBLIC gis readers savers loaders)
 
 # ---- main: launches tests, data processing and simulations (see main.cpp) -----------
 add_executable(main main.cpp)
+target_link_libraries(main PRIVATE scripts)
 target_compile_definitions(main PRIVATE
     PROJECT_BUILD_DIR="${CMAKE_BINARY_DIR}"
-    PROJECT_BUILD_CONFIG="$<CONFIG>")
+    PROJECT_BUILD_CONFIG="$<CONFIG>"
+    PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 
 # ---- Tests ---------------------------------------------------------------------------
 # One executable per test file. Labels choose what to run, e.g. ctest -L structures -L unit
@@ -131,6 +144,18 @@ target_link_libraries(region_saver_unit_test PRIVATE savers)
 add_test(NAME region_saver_unit_test COMMAND region_saver_unit_test)
 set_tests_properties(region_saver_unit_test PROPERTIES LABELS "savers;unit")
 
+add_executable(physical_environment_saver_unit_test tests/Savers/physical_environment_saver_unit_test.cpp)
+target_include_directories(physical_environment_saver_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(physical_environment_saver_unit_test PRIVATE savers)
+add_test(NAME physical_environment_saver_unit_test COMMAND physical_environment_saver_unit_test)
+set_tests_properties(physical_environment_saver_unit_test PROPERTIES LABELS "savers;unit")
+
+add_executable(physical_environment_saver_relation_test tests/Savers/physical_environment_saver_relation_test.cpp)
+target_include_directories(physical_environment_saver_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(physical_environment_saver_relation_test PRIVATE savers readers)
+add_test(NAME physical_environment_saver_relation_test COMMAND physical_environment_saver_relation_test)
+set_tests_properties(physical_environment_saver_relation_test PROPERTIES LABELS "savers;relation")
+
 # Tests of the loaders
 add_executable(region_loader_unit_test tests/Loaders/region_loader_unit_test.cpp)
 target_include_directories(region_loader_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
@@ -143,6 +168,18 @@ target_include_directories(region_loader_relation_test PRIVATE ${CMAKE_SOURCE_DI
 target_link_libraries(region_loader_relation_test PRIVATE loaders savers)
 add_test(NAME region_loader_relation_test COMMAND region_loader_relation_test)
 set_tests_properties(region_loader_relation_test PROPERTIES LABELS "loaders;relation")
+
+add_executable(physical_environment_loader_unit_test tests/Loaders/physical_environment_loader_unit_test.cpp)
+target_include_directories(physical_environment_loader_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(physical_environment_loader_unit_test PRIVATE loaders)
+add_test(NAME physical_environment_loader_unit_test COMMAND physical_environment_loader_unit_test)
+set_tests_properties(physical_environment_loader_unit_test PROPERTIES LABELS "loaders;unit")
+
+add_executable(physical_environment_loader_relation_test tests/Loaders/physical_environment_loader_relation_test.cpp)
+target_include_directories(physical_environment_loader_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(physical_environment_loader_relation_test PRIVATE loaders savers)
+add_test(NAME physical_environment_loader_relation_test COMMAND physical_environment_loader_relation_test)
+set_tests_properties(physical_environment_loader_relation_test PROPERTIES LABELS "loaders;relation")
 
 # Tests of physical_environment.cpp
 add_executable(physical_environment_unit_test tests/Structures/physical_environment/physical_environment_unit_test.cpp)
@@ -175,3 +212,25 @@ target_include_directories(environment_selector_relation_test PRIVATE ${CMAKE_SO
 target_link_libraries(environment_selector_relation_test PRIVATE gis)
 add_test(NAME environment_selector_relation_test COMMAND environment_selector_relation_test)
 set_tests_properties(environment_selector_relation_test PROPERTIES LABELS "gis;relation")
+
+# Tests of the scripts: the choice of a file, then the whole lines on a test data folder (tiny.osm.pbf of the
+# OSM translator's fixtures)
+add_executable(choose_file_unit_test tests/scripts/choose_file_unit_test.cpp)
+target_include_directories(choose_file_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(choose_file_unit_test PRIVATE scripts)
+add_test(NAME choose_file_unit_test COMMAND choose_file_unit_test)
+set_tests_properties(choose_file_unit_test PROPERTIES LABELS "scripts;unit")
+
+add_executable(osm_to_graph_e2e_test tests/scripts/GIS/osm_to_graph_e2e_test.cpp)
+target_include_directories(osm_to_graph_e2e_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(osm_to_graph_e2e_test PRIVATE scripts)
+target_compile_definitions(osm_to_graph_e2e_test PRIVATE TEST_FIXTURES_DIR="${OSM_FIXTURES}")
+add_test(NAME osm_to_graph_e2e_test COMMAND osm_to_graph_e2e_test)
+set_tests_properties(osm_to_graph_e2e_test PROPERTIES LABELS "scripts;e2e")
+
+add_executable(graph_to_physical_environment_e2e_test tests/scripts/GIS/graph_to_physical_environment_e2e_test.cpp)
+target_include_directories(graph_to_physical_environment_e2e_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(graph_to_physical_environment_e2e_test PRIVATE scripts)
+target_compile_definitions(graph_to_physical_environment_e2e_test PRIVATE TEST_FIXTURES_DIR="${OSM_FIXTURES}")
+add_test(NAME graph_to_physical_environment_e2e_test COMMAND graph_to_physical_environment_e2e_test)
+set_tests_properties(graph_to_physical_environment_e2e_test PROPERTIES LABELS "scripts;e2e")

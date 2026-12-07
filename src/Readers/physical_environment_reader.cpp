@@ -1,5 +1,7 @@
 #include "Readers/physical_environment_reader.hpp"
 
+#include <cctype>
+
 namespace geospatial {
 
 // Opens `file` and checks its "script" and "version".
@@ -9,14 +11,14 @@ PhysicalEnvironmentReader::PhysicalEnvironmentReader(const std::filesystem::path
 // Returns every setting of the file, checked; throws on the first error.
 PhysicalEnvironmentSettings PhysicalEnvironmentReader::read() {
     PhysicalEnvironmentSettings settings;
+    settings.experiment = get_name("experiment");
+    settings.region = get_name("region");
+
     settings.min_lat = get<double>("min_lat");
     settings.min_lon = get<double>("min_lon");
     settings.max_lat = get<double>("max_lat");
     settings.max_lon = get<double>("max_lon");
-    if (settings.min_lat < -90 || settings.max_lat > 90) fail("min_lat, max_lat", "must be in [-90, 90]");
-    if (settings.min_lon < -180 || settings.max_lon > 180) fail("min_lon, max_lon", "must be in [-180, 180]");
-    if (settings.min_lat >= settings.max_lat) fail("max_lat", "must be greater than min_lat");
-    if (settings.min_lon >= settings.max_lon) fail("max_lon", "must be greater than min_lon");
+    check_box(settings.min_lat, settings.min_lon, settings.max_lat, settings.max_lon);
 
     settings.edges = get_tags("edges");
     settings.nodes = get_tags("nodes");
@@ -34,6 +36,16 @@ PhysicalEnvironmentSettings PhysicalEnvironmentReader::read() {
     settings.node_relations = get<bool>("node_relations");
 
     return settings;
+}
+
+// Returns the name at `key`, usable in a file name: not empty, only letters, digits, '_' and '-'.
+std::string PhysicalEnvironmentReader::get_name(const std::string& key) {
+    const std::string name = get<std::string>(key);
+    if (name.empty()) fail(key, "must not be empty");
+    for (const char c : name)
+        if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '-')
+            fail(key, "\"" + name + "\" must hold only letters, digits, '_' and '-'");
+    return name;
 }
 
 // Returns the list of OSM tags at `key`, each checked to be written "key=value".

@@ -16,6 +16,15 @@ GeospatialRegionSettings GeospatialRegionReader::read() {
         fail("tile_lat_minutes", "must be between 0.5 and 10800");
     if (settings.tile_lon_minutes < 0.5 || settings.tile_lon_minutes > 360 * 60)
         fail("tile_lon_minutes", "must be between 0.5 and 21600");
+
+    settings.osm_file = get<std::string>("osm_file");
+    if (settings.osm_file.empty()) fail("osm_file", "must name a file of data/OSM");
+
+    settings.min_lat = get<double>("min_lat");
+    settings.min_lon = get<double>("min_lon");
+    settings.max_lat = get<double>("max_lat");
+    settings.max_lon = get<double>("max_lon");
+    check_box(settings.min_lat, settings.min_lon, settings.max_lat, settings.max_lon);
     return settings;
 }
 

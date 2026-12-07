@@ -2,8 +2,10 @@
 
 #include <cmath>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -38,8 +40,8 @@ std::filesystem::path RegionLoader::tile_file(std::int64_t row, std::int64_t col
     return folder_ / grid.str() / (std::to_string(row) + "_" + std::to_string(col) + ".json");
 }
 
-// Returns the graph of every tile touched by the box (degrees); a tile with no file holds no data,
-// and an edge is kept only if its two nodes are loaded. Throws if a tile file cannot be read.
+// Returns the graph of every tile touched by the box (degrees) and of their linked nodes; a tile with no
+// file holds no data, and an edge is kept only if its two nodes are loaded. Throws if a tile file cannot be read.
 Graph RegionLoader::load(double min_lat, double min_lon, double max_lat, double max_lon) const {
     // Rows and columns of the tiles touched by the box: row = floor(lat * 60 / lat minutes), same for col.
     const auto first_row = static_cast<std::int64_t>(std::floor(min_lat * 60 / settings_.tile_lat_minutes));
@@ -55,12 +57,16 @@ Graph RegionLoader::load(double min_lat, double min_lon, double max_lat, double 
 
     Graph graph;
 
-    // Nodes first, since an edge may point to a node of another tile.
+    // Nodes first, each once: the nodes of the tiles, then the linked nodes (copies of nodes of other tiles)
+    // whose own tile is not loaded.
     std::unordered_map<std::int64_t, GeoId> ids;  // OSM node id -> id in the graph
-    for (const nlohmann::json& tile : tiles)
-        for (const nlohmann::json& node : tile.at("nodes"))
-            ids[node.at("osm_id").get<std::int64_t>()] =
-                graph.add_node(node.at("lat").get<double>(), node.at("lon").get<double>(), osm_from_json(node));
+    for (const char* list : {"nodes", "linked_nodes"})
+        for (const nlohmann::json& tile : tiles)
+            for (const nlohmann::json& node : tile.at(list)) {
+                const std::int64_t osm_id = node.at("osm_id").get<std::int64_t>();
+                if (ids.contains(osm_id)) continue;
+                ids[osm_id] = graph.add_node(node.at("lat").get<double>(), node.at("lon").get<double>(), osm_from_json(node));
+            }
 
     // Ways and relations: a copy is in each tile that needs it; the first one read is kept.
     for (const nlohmann::json& tile : tiles) {
@@ -81,13 +87,16 @@ Graph RegionLoader::load(double min_lat, double min_lon, double max_lat, double 
         }
     }
 
-    // Edges whose two nodes are loaded; each one is also listed in its way.
+    // Edges whose two nodes are loaded, each once (an edge crossing two tiles is in both); each one is also
+    // listed in its way.
+    std::set<std::tuple<std::int64_t, std::int64_t, std::int64_t>> loaded;  // (source, target, way) already added
     for (const nlohmann::json& tile : tiles)
         for (const nlohmann::json& edge : tile.at("edges")) {
             const auto source = ids.find(edge.at("source").get<std::int64_t>());
             const auto target = ids.find(edge.at("target").get<std::int64_t>());
             if (source == ids.end() || target == ids.end()) continue;
             const std::int64_t way_id = edge.at("way").get<std::int64_t>();
+            if (!loaded.insert({source->first, target->first, way_id}).second) continue;
             const GeoId id = graph.add_edge(source->second, target->second, edge.at("length_m").get<double>(), way_id);
             const auto way = graph.ways.find(way_id);
             if (way != graph.ways.end()) way->second.edges.push_back(id);

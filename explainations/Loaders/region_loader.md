@@ -22,13 +22,18 @@ flowchart LR
 ## How it assembles
 
 1. Reads every tile file touched by the box. A tile with no file holds no data (sea, not built yet).
-2. Adds every node. The graph gives them new ids; the OSM id links them to the edges.
+2. Adds every node of the tiles (`nodes`), then every linked node (`linked_nodes`: copies of nodes of other
+   tiles) not already there. Each node is added once; the copy of a node whose own tile is loaded is skipped.
+   The graph gives them new ids; the OSM id links them to the edges.
 3. Adds each way and relation once (a copy is in every tile that needs it; the first one read is kept).
-4. Adds each edge whose two nodes are loaded, and lists it in its way. An edge leaving the loaded
-   tiles is dropped.
+4. Adds each edge whose two nodes are loaded, once (an edge crossing a border is in both tiles), and lists
+   it in its way. Since every tile holds the nodes linked to its own, no edge of a loaded tile is lost.
 
 ## Rules to know
 
-- **Whole tiles are loaded.** Cutting exactly at the box is the work of the query module.
+- **Whole tiles are loaded, with their linked nodes.** Cutting exactly at the box is the work of the
+  [physical environment loader](physical_environment_loader.md).
+- **An edge is told apart by (source, target, way):** two identical edges of the same way (a way going twice
+  over the same segment, in the same direction) are loaded once.
 - **The order of the edges in a way can change** after a save and a load; the edges themselves are the same.
 - Throws if a tile file cannot be read.

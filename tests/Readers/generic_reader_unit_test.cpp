@@ -15,6 +15,7 @@ class TestReader : public GenericReader {
 public:
     TestReader(const std::filesystem::path& file, const std::string& script, int version)
         : GenericReader(file, script, version) {}
+    using GenericReader::check_box;
     using GenericReader::fail;
     using GenericReader::get;
 };
@@ -87,9 +88,35 @@ static void test_fail() {
     CHECK(message == file.string() + ": size: must be a number");
 }
 
+// Returns the message thrown by check_box on this box, or "" if nothing is thrown.
+static std::string box_error(double min_lat, double min_lon, double max_lat, double max_lon) {
+    try {
+        TestReader(settings("box", ""), "test", 1).check_box(min_lat, min_lon, max_lat, max_lon);
+    } catch (const std::runtime_error& e) {
+        return e.what();
+    }
+    return "";
+}
+
+// check_box(): accepts a box and the whole Earth; refuses a latitude past 90, a longitude past 180, and
+// min >= max for each axis, naming the key at fault.
+static void test_check_box() {
+    CHECK(box_error(35.52, 139.56, 35.82, 139.92).empty());
+    CHECK(box_error(-90, -180, 90, 180).empty());
+    CHECK(box_error(-91, 139.56, 35.82, 139.92).find(": min_lat, max_lat:") != std::string::npos);
+    CHECK(box_error(35.52, 139.56, 91, 139.92).find(": min_lat, max_lat:") != std::string::npos);
+    CHECK(box_error(35.52, -181, 35.82, 139.92).find(": min_lon, max_lon:") != std::string::npos);
+    CHECK(box_error(35.52, 139.56, 35.82, 181).find(": min_lon, max_lon:") != std::string::npos);
+    CHECK(box_error(35.82, 139.56, 35.52, 139.92).find(": max_lat:") != std::string::npos);
+    CHECK(box_error(35.52, 139.56, 35.52, 139.92).find(": max_lat:") != std::string::npos);  // empty box
+    CHECK(box_error(35.52, 139.92, 35.82, 139.56).find(": max_lon:") != std::string::npos);
+    CHECK(box_error(35.52, 139.56, 35.82, 139.56).find(": max_lon:") != std::string::npos);  // empty box
+}
+
 int main() {
     RUN(test_constructor);
     RUN(test_get);
     RUN(test_fail);
+    RUN(test_check_box);
     return test_report();
 }

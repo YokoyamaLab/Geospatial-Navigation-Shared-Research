@@ -4,27 +4,35 @@ Code: `src/GIS/osm_translator.hpp/.cpp` · Tests: `tests/GIS/osm_translator/` (f
 
 ## What it is
 
-The first translator: `OsmTranslator : GenericTranslator<Graph>` (see [generic_translator.md](generic_translator.md)). It reads a `.pbf` OSM file with libosmium and puts everything in it
-into a [Graph](../Structures/graph.md): nodes, edges, ways and relations, with all their tags and metadata.
-It filters and classifies nothing. An element whose OSM id is already in the graph is **updated**, not added again.
+The first translator: `OsmTranslator : GenericTranslator<Graph>` (see [generic_translator.md](generic_translator.md)). It reads a `.pbf` OSM file with libosmium and puts what lies in a box
+into a [Graph](../Structures/graph.md): the nodes inside the box, the ways touching them (cut into edges), and
+every relation, with all their tags and metadata. It classifies nothing. An element whose OSM id is already in
+the graph is **updated**, not added again. The script [OSM → Graph](../scripts/GIS/osm_to_graph.md) takes the
+file and the box from its query.
 
 ```cpp
 Graph g;
-g = OsmTranslator("data/OSM/kanto.osm.pbf").translate(std::move(g));   // first translation
-g = OsmTranslator("data/OSM/kanto_new.osm.pbf").translate(std::move(g)); // same ids: updated
+g = OsmTranslator("data/OSM/kanto.osm.pbf", Box{35.672, 139.757, 35.692, 139.777}).translate(std::move(g));
+g = OsmTranslator("data/OSM/kanto_new.osm.pbf").translate(std::move(g)); // no box: the whole file; same ids: updated
 ```
 
 | | |
 | --- | --- |
 | Input | a `Graph` (empty, or already filled) |
 | Output | the same `Graph`, with the file's elements added or updated |
-| Settings | the path of the `.pbf` file, given to the constructor |
+| Settings | the path of the `.pbf` file and the `Box` (degrees; the whole Earth by default), given to the constructor |
+
+**Why a box:** the translation keeps every node in memory, and saving the tiles needs about 4 KB per node
+(measured: 1 million nodes, 3.9 GB). The Kanto has about 50 million nodes: translated whole, it does not fit
+in a PC. The box keeps only the nodes asked for; the file is still read once, from start to end.
 
 ## What it does to the graph
 
 | Element of the file | Not in the graph yet | Already in the graph (same OSM id) |
 | --- | --- | --- |
-| node | added (new `GeoId`) | position, tags and metadata overwritten; same `GeoId` |
+| node outside the box | skipped | skipped (left as it is) |
+| node inside the box | added (new `GeoId`) | position, tags and metadata overwritten; same `GeoId` |
+| way with no node in the graph | skipped | — (see next line) |
 | way | stored, then cut into edges | tags, metadata and node list overwritten; its old edges are removed, then built again |
 | relation | stored | old memberships removed from its old members; tags, metadata and members overwritten |
 
@@ -37,10 +45,12 @@ The file is sorted: nodes, then ways, then relations. `translate` reads it once:
 ```mermaid
 flowchart TB
   T["translate(graph)"] --> I["index_osm_nodes"]
-  I --> N["each node: add_osm_node"]
+  I --> N["each node in_box: add_osm_node"]
   N --> W{"each way: already there?"}
   W -- yes --> RW["remove_way_edges"] --> AW
-  W -- no --> AW["add_osm_way, then add_way_edges"]
+  W -- no --> H{"has_indexed_node?"}
+  H -- no --> SK["skipped: outside the box"]
+  H -- yes --> AW["add_osm_way, then add_way_edges"]
   AW --> R{"each relation: already there?"}
   R -- yes --> D["detach_memberships"] --> AR
   R -- no --> AR["add_osm_relation"]
@@ -51,6 +61,8 @@ flowchart TB
 
 | Function | Input | Output |
 | --- | --- | --- |
+| `in_box` | `Box`, point (lat, lon) | true if the point is inside the box, borders included |
+| `has_indexed_node` | OSM way, `NodeIndex` | true if one of the way's nodes is in the index (so in the graph) |
 | `to_osm_data` | an OSM element (node, way or relation) | its `OsmData` (id, tags, metadata) |
 | `haversine_m` | two points (lat, lon in degrees) | distance in metres |
 | `index_osm_nodes` | `Graph` | `NodeIndex` (OSM id → `GeoId`) of the OSM nodes already in it |
@@ -61,14 +73,17 @@ flowchart TB
 | `add_osm_relation` | `Graph`, OSM relation | the relation stored in `graph.relations`, or overwritten (its `osm.relations` kept) |
 | `detach_memberships` | `Graph`, OSM relation id, `NodeIndex` | the relation removed from the `osm.relations` of its current members |
 | `attach_memberships` | `Graph`, OSM relation id, `NodeIndex` | the relation added to the `osm.relations` of its members |
-| `OsmTranslator(file)` | path of the `.pbf` file | — (keeps the path for `translate`) |
+| `OsmTranslator(file, box)` | path of the `.pbf` file, `Box` (whole Earth by default) | — (keeps them for `translate`) |
 | `OsmTranslator::translate` | `Graph` | the `Graph` with the file's elements added or updated |
 
 ## Rules to know
 
-- **Nothing is filtered:** every way becomes edges. Choosing what an agent may use comes later.
+- **Nothing is filtered but the box:** every way touching the box becomes edges. Choosing what an agent may
+  use comes later (environment selector).
+- **Relations are always kept**, even those with no member in the box: there are few of them, and the
+  [region saver](../Savers/region_saver.md) writes only those with a member in a tile.
 - **Both directions:** a way of n nodes gives 2 × (n − 1) edges. `oneway` stays a tag of the way.
-- **Missing nodes:** a segment with a node not in the file is skipped; the rest of the way stays.
+- **Missing nodes:** a segment with a node not in the file, or outside the box, is skipped; the rest of the way stays.
 - **Rebuilt edges get new `GeoId`s:** pointers to the old edges of an updated way are no longer valid.
 - **Lengths:** when a node moves, only the edges of the ways in the same file are rebuilt with the new length.
 - **Update files:** a file used to update a graph is a whole extract of the same region (a newer one), as
@@ -93,9 +108,9 @@ In memory only: the returned `Graph`.
 
 | Level (CTest labels) | Checks |
 | --- | --- |
-| function (`gis;unit`) | each function alone, on OSM objects built in memory, including the overwrite cases |
+| function (`gis;unit`) | each function alone, on OSM objects built in memory, including the overwrite cases and the box borders |
 | relation (`gis;relation`) | `add_osm_node` + `add_way_edges`, `add_osm_way` + `add_way_edges`, `remove_way_edges` + `add_way_edges`, `add_osm_node` / `add_osm_way` / `add_osm_relation` + `attach_memberships`, `detach_memberships` + `attach_memberships` |
-| component (`gis;e2e`) | `translate` on `tiny.osm.pbf` (counts, tags, memberships), missing and broken files, existing graph kept, then `tiny_v2.osm.pbf` (a node moved, a tag added, a way with another node list, a relation with another member): updated, nothing doubled |
+| component (`gis;e2e`) | `translate` on `tiny.osm.pbf` (counts, tags, memberships), with three boxes (without node 4, node 4 only, nothing), missing and broken files, existing graph kept, then `tiny_v2.osm.pbf` (a node moved, a tag added, a way with another node list, a relation with another member): updated, nothing doubled |
 
 Run one function's test: `ctest --test-dir build -R osm_translator_unit.add_way_edges` (an unknown name fails);
 one level: `main tests gis-unit`, `gis-relation`, `gis-e2e`.

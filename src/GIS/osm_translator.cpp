@@ -12,6 +12,18 @@
 
 namespace geospatial {
 
+// In: box, point (lat, lon in degrees). Out: true if the point is inside the box, borders included.
+bool in_box(const Box& box, double lat, double lon) {
+    return lat >= box.min_lat && lat <= box.max_lat && lon >= box.min_lon && lon <= box.max_lon;
+}
+
+// In: OSM way, index. Out: true if one of the way's nodes is in the index (so in the graph).
+bool has_indexed_node(const osmium::Way& way, const NodeIndex& index) {
+    for (const osmium::NodeRef& ref : way.nodes())
+        if (index.contains(ref.ref())) return true;
+    return false;
+}
+
 // In: OSM element. Out: its OsmData (id, tags, metadata).
 OsmData to_osm_data(const osmium::OSMObject& object) {
     OsmData data;
@@ -158,15 +170,21 @@ namespace {
 // Libosmium handler: nodes come first in an OSM file, so a way's edges are built when the way is read.
 class Handler : public osmium::handler::Handler {
 public:
-    // In: graph to fill. Does: indexes the OSM nodes already in it.
-    explicit Handler(Graph& graph) : graph_(graph), index_(index_osm_nodes(graph)) {}
+    // In: graph to fill, box whose nodes are kept. Does: indexes the OSM nodes already in the graph.
+    Handler(Graph& graph, Box box) : graph_(graph), box_(box), index_(index_osm_nodes(graph)) {}
 
-    // In: node read from the file. Does: add_osm_node.
-    void node(const osmium::Node& node) { add_osm_node(graph_, node, index_); }
+    // In: node read from the file. Does: add_osm_node if the node is inside the box.
+    void node(const osmium::Node& node) {
+        if (node.location().valid() && in_box(box_, node.location().lat(), node.location().lon()))
+            add_osm_node(graph_, node, index_);
+    }
 
-    // In: way read from the file. Does: remove_way_edges if the way is known, add_osm_way, add_way_edges.
+    // In: way read from the file. Does: nothing if the way is unknown and has no node in the graph (outside the
+    // box); else remove_way_edges if the way is known, add_osm_way, add_way_edges.
     void way(const osmium::Way& way) {
-        if (graph_.ways.count(way.id()) > 0) remove_way_edges(graph_, way.id(), index_);
+        const bool known = graph_.ways.count(way.id()) > 0;
+        if (!known && !has_indexed_node(way, index_)) return;
+        if (known) remove_way_edges(graph_, way.id(), index_);
         add_osm_way(graph_, way);
         add_way_edges(graph_, way.id(), index_);
     }
@@ -185,19 +203,20 @@ public:
 
 private:
     Graph& graph_;
+    Box box_;
     NodeIndex index_;
     std::vector<std::int64_t> relations_;
 };
 
 }  // namespace
 
-// In: path of the .pbf file read by translate.
-OsmTranslator::OsmTranslator(std::filesystem::path file) : file_(std::move(file)) {}
+// In: path of the .pbf file read by translate, box whose nodes are kept (the whole Earth by default).
+OsmTranslator::OsmTranslator(std::filesystem::path file, Box box) : file_(std::move(file)), box_(box) {}
 
 // In: graph. Out: the graph with the elements of the .pbf file added or updated; throws if the file is missing or unreadable.
 Graph OsmTranslator::translate(Graph graph) const {
     if (!std::filesystem::exists(file_)) throw std::runtime_error("OsmTranslator: no such file: " + file_.string());
-    Handler handler(graph);
+    Handler handler(graph, box_);
     osmium::io::Reader reader(file_.string());
     osmium::apply(reader, handler);
     reader.close();

@@ -1,0 +1,24 @@
+graph_unit_test 2 0.0245595
+graph_relation_test 2 0.0365178
+osm_translator_unit_test 2 0.0278578
+osm_translator_relation_test 2 0.0397981
+osm_translator_e2e_test 2 0.035535
+generic_reader_unit_test 2 0.0401286
+geospatial_region_reader_unit_test 2 0.0579747
+physical_environment_reader_unit_test 2 0.0805238
+region_saver_unit_test 2 0.0385702
+physical_environment_saver_unit_test 2 0.0389431
+physical_environment_saver_relation_test 2 0.0351246
+region_loader_unit_test 2 0.0353758
+region_loader_relation_test 2 0.129397
+physical_environment_loader_unit_test 2 0.0365615
+physical_environment_loader_relation_test 2 0.0376589
+physical_environment_unit_test 2 0.02814
+physical_environment_relation_test 2 0.0294158
+generic_translator_unit_test 2 0.0289923
+environment_selector_unit_test 2 0.0289282
+environment_selector_relation_test 2 0.0359618
+osm_to_graph_e2e_test 2 0.0718341
+graph_to_physical_environment_e2e_test 2 0.0878699
+choose_file_unit_test 1 0.0622214
+---

@@ -64,10 +64,34 @@ void test_translate_updates() {
     for (const auto& [id, edge] : g.edges()) CHECK(g.way_of(id) != nullptr);
 }
 
+// tiny with a box: only the nodes inside it, the ways touching them, their edges whose two nodes are inside,
+// and every relation.
+void test_translate_box() {
+    const Box without_4{35.679, 139.759, 35.6815, 139.7615};  // nodes 1, 2, 3
+    Graph g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", without_4).translate(Graph{});
+    CHECK(g.nodes().size() == 3 && by_osm_id(g, 4) == static_cast<GeoId>(-1));
+    CHECK(g.ways.size() == 2);                     // way 11 touches node 3
+    CHECK(g.edges().size() == 4);                  // way 10 only: 3-4 has node 4 outside
+    CHECK(g.ways.at(11).edges.empty() && g.ways.at(11).osm.relations.size() == 1);
+    CHECK(g.relations.size() == 2);
+
+    const Box only_4{35.6815, 139.7615, 35.683, 139.763};
+    g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", only_4).translate(Graph{});
+    CHECK(g.nodes().size() == 1 && g.node(by_osm_id(g, 4))->osm.relations.size() == 1);
+    CHECK(g.ways.size() == 1 && g.ways.count(11) == 1);  // way 10 has no node inside: skipped
+    CHECK(g.edges().empty());
+
+    const Box nowhere{0.0, 0.0, 1.0, 1.0};
+    g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", nowhere).translate(Graph{});
+    CHECK(g.nodes().empty() && g.ways.empty() && g.edges().empty());
+    CHECK(g.relations.size() == 2);  // relations are always kept
+}
+
 }  // namespace
 
 int main() {
     RUN(test_translate);
+    RUN(test_translate_box);
     RUN(test_translate_bad_files);
     RUN(test_translate_keeps_existing_graph);
     RUN(test_translate_updates);
