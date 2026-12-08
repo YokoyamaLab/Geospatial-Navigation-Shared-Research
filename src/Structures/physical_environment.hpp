@@ -3,10 +3,12 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "Structures/graph.hpp"
+#include "Structures/simulation_ids.hpp"
 
 namespace geospatial {
 
@@ -27,6 +29,8 @@ public:
         std::int64_t osm_id = 0;
         std::map<std::string, std::string> tags;
         std::vector<OsmMembership> relations;
+        std::set<AgentId> agents;
+        std::set<TaskId> tasks;
     };
 
     // One segment in one direction; tags and relations are those of its OSM way.
@@ -37,6 +41,7 @@ public:
         std::int64_t osm_way_id = 0;
         std::map<std::string, std::string> tags;
         std::vector<OsmMembership> relations;
+        std::set<AgentId> agents;
     };
 
     PhysicalEnvironment() = default;
@@ -55,9 +60,11 @@ public:
 
     // Returns the node with this id, or nullptr.
     const Node* node(GeoId id) const;
+    Node* node(GeoId id);
 
     // Returns the edge with this id, or nullptr.
     const Edge* edge(GeoId id) const;
+    Edge* edge(GeoId id);
 
     // Returns all nodes, sorted by id.
     const std::map<GeoId, Node>& nodes() const { return nodes_; }

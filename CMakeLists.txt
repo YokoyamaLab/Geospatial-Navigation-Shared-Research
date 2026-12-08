@@ -25,6 +25,10 @@ target_include_directories(graph PUBLIC ${CMAKE_SOURCE_DIR}/src)
 add_library(physical_environment src/Structures/physical_environment.cpp)
 target_link_libraries(physical_environment PUBLIC graph)
 
+# ---- Structures: meta-agents on the physical environment (task.hpp is data only)
+add_library(meta_agent src/Structures/meta_agent.cpp)
+target_link_libraries(meta_agent PUBLIC physical_environment)
+
 # ---- GIS: translators (GenericTranslator: OSM -> graph, physical environment -> physical environment)
 add_library(gis
     src/GIS/osm_translator.cpp
@@ -217,6 +221,19 @@ target_include_directories(physical_environment_relation_test PRIVATE ${CMAKE_SO
 target_link_libraries(physical_environment_relation_test PRIVATE physical_environment)
 add_test(NAME physical_environment_relation_test COMMAND physical_environment_relation_test)
 set_tests_properties(physical_environment_relation_test PROPERTIES LABELS "structures;relation")
+
+# Tests of meta_agent.cpp
+add_executable(meta_agent_unit_test tests/Structures/meta_agent/meta_agent_unit_test.cpp)
+target_include_directories(meta_agent_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(meta_agent_unit_test PRIVATE meta_agent)
+add_test(NAME meta_agent_unit_test COMMAND meta_agent_unit_test)
+set_tests_properties(meta_agent_unit_test PROPERTIES LABELS "structures;unit")
+
+add_executable(meta_agent_relation_test tests/Structures/meta_agent/meta_agent_relation_test.cpp)
+target_include_directories(meta_agent_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(meta_agent_relation_test PRIVATE meta_agent)
+add_test(NAME meta_agent_relation_test COMMAND meta_agent_relation_test)
+set_tests_properties(meta_agent_relation_test PROPERTIES LABELS "structures;relation")
 
 # Tests of the generic translator and of the environment selector
 add_executable(generic_translator_unit_test tests/GIS/generic_translator/generic_translator_unit_test.cpp)

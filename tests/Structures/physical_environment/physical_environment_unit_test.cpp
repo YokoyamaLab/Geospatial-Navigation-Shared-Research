@@ -28,6 +28,7 @@ void test_add_edge() {
     CHECK(e.length_m == 0.0 && e.osm_way_id == 0 && e.tags.empty());
     CHECK_THROWS(env.add_edge(10, 2, 1), std::invalid_argument);  // id taken
     CHECK_THROWS(env.add_edge(11, 1, 99), std::out_of_range);     // unknown node
+    CHECK_THROWS(env.add_edge(12, 99, 1), std::out_of_range);
     CHECK(env.edges().size() == 1);
 }
 
@@ -38,6 +39,24 @@ void test_node_and_edge() {
     env.add_edge(10, 1, 2);
     CHECK(env.node(1) != nullptr && env.node(3) == nullptr);
     CHECK(env.edge(10) != nullptr && env.edge(11) == nullptr);
+}
+
+void test_agents_and_tasks_on_node_and_edge() {
+    PhysicalEnvironment env;
+    env.add_node(1, 0.0, 0.0);
+    env.add_node(2, 0.0, 0.0);
+    env.add_edge(10, 1, 2);
+    CHECK(env.node(1)->agents.empty() && env.node(1)->tasks.empty());
+    CHECK(env.edge(10)->agents.empty());
+
+    env.node(1)->agents.insert(3);
+    env.node(1)->tasks.insert(7);
+    env.edge(10)->agents.insert(4);
+    const PhysicalEnvironment& read_only = env;
+    CHECK(read_only.node(1)->agents.contains(3) && read_only.node(1)->tasks.contains(7));
+    CHECK(read_only.edge(10)->agents.contains(4));
+    CHECK(read_only.node(2)->agents.empty());
+    CHECK(env.node(3) == nullptr && env.edge(11) == nullptr);
 }
 
 void test_nodes_and_edges() {
@@ -66,6 +85,7 @@ int main() {
     RUN(test_add_node);
     RUN(test_add_edge);
     RUN(test_node_and_edge);
+    RUN(test_agents_and_tasks_on_node_and_edge);
     RUN(test_nodes_and_edges);
     RUN(test_copy_and_move);
     return test_report();

@@ -26,7 +26,7 @@ The system has five parts. Each has one job and one language:
 
 | Part | Folder | Language | Job |
 | --- | --- | --- | --- |
-| Structures | `src/Structures` | C++ | The data structures every part shares. Today: the directed graph that holds all OSM data. |
+| Structures | `src/Structures` | C++ | The data structures every part shares. Today: the directed graph that holds all OSM data, the physical environment, the meta-agents and the tasks. |
 | GIS | `src/GIS` | C++ | Downloads the map data of a region (e.g. Kanto), translates it into a graph, saves it as tiles, and builds the physical environment an experiment needs (e.g. Tokyo). |
 | Simulation | `src/Simulation` | C++ | Plays the physical world: agents move, tasks appear, roads get congested. |
 | Event stream | — | Java, with Apache Flink | Keeps the simulation's clock: holds every event in time order and tells the C++ which step to execute next. |
@@ -42,7 +42,8 @@ Words used in this doc:
 - **Overlay**: how the physical environment stores the changes of one episode, on top of its saved file.
 - **Episode**: one complete run, fixed in advance by (city, scenario, seed) and replayed identically for every method.
 - **Step**: the unit of simulated time. Every event carries the step at which it happens.
-- **OE (operable environment)**: the part of the map one agent type can use. Each method computes its own.
+- **Meta-agent**: every agent of the simulation (a user, a car, a train). A meta-agent can carry other meta-agents (a user in a car); they move as one, at the carrier's speed. See [explainations/Structures/meta_agent.md](explainations/Structures/meta_agent.md).
+- **OE (operable environment)**: the edges an agent can physically use: the edges of the physical environment that have one of its zones (OSM tags). Every agent checks it itself; methods do not choose it.
 - **Port and adapter**: an interface (port) and one implementation of it (adapter), e.g. `DataSource` and `OsmSource`.
 
 ## Repository layout
@@ -62,7 +63,7 @@ data/                  data used or produced, by type
   regions/             the region as graph tiles, e.g. 40x60/53_139.json (written by RegionSaver)
   area/                the physical environments built for the experiments, e.g. basic_tokyo_station.json
 src/                   code, one folder per module
-  Structures/          graph.hpp/.cpp, physical_environment.hpp/.cpp
+  Structures/          graph.hpp/.cpp, physical_environment.hpp/.cpp, meta_agent.hpp/.cpp, task.hpp, simulation_ids.hpp
   Readers/             generic_reader, and one reader per kind of script that inherits from it
   Savers/              generic_saver, and one saver per structure that inherits from it
   Loaders/             generic_loader, and one loader per structure that inherits from it
@@ -72,7 +73,7 @@ src/                   code, one folder per module
   EventLogsMetricsAnalytics/
 tests/                 same module folders as src/
   test_support.hpp     CHECK macros shared by every test
-  Structures/          graph/ and physical_environment/: unit and relation tests
+  Structures/          graph/, physical_environment/ and meta_agent/: unit and relation tests
   GIS/                 osm_translator/ (with fixtures/), generic_translator/, environment_selector/
   Readers/             one test file per reader, and write_json.hpp
   Savers/              one test file per saver, and region_test_graph.hpp (graph shared with the loader tests)
@@ -81,7 +82,7 @@ tests/                 same module folders as src/
   scripts/visualization/  Python test of draw_environment.py (outside CTest)
 explainations/         same module folders as src/: one .md per component
   diagrams/            diagram sources (.mmd) and images
-  Structures/          graph.md, physical_environment.md
+  Structures/          graph.md, physical_environment.md, meta_agent.md, task.md
   GIS/                 generic_translator.md, osm_translator.md, environment_selector.md
   Readers/             generic_reader.md, one .md per reader
   Savers/              generic_saver.md, one .md per saver
@@ -91,7 +92,7 @@ explainations/         same module folders as src/: one .md per component
 
 | Module | Role |
 | --- | --- |
-| `Structures` | Data structures shared by every module. Today: the graph and the physical environment. |
+| `Structures` | Data structures shared by every module. Today: the graph, the physical environment (the map and the current state of an episode), the meta-agents and the tasks. |
 | `Readers` | Read the queries of the scripts (`data/query/osmtograph/`, `data/query/graphtope/`): one reader per kind of query. |
 | `Savers` | Write a structure into `data/` and say `true` or `false`: one saver per structure. |
 | `Loaders` | Read a structure back from `data/`: one loader per structure. |
@@ -142,6 +143,7 @@ set by CMake), from any folder.
 | Part | State |
 | --- | --- |
 | `Structures`: graph, physical environment | Built and tested (unit and relation tests) |
+| `Structures`: meta-agent, task | Built and tested (unit and relation tests; `task` is data only) |
 | `Readers`: generic reader, geospatial region reader, physical environment reader | Built and tested (unit tests) |
 | `Savers`: generic saver, region saver, physical environment saver | Built and tested (unit and relation tests) |
 | `Loaders`: generic loader, region loader, physical environment loader | Built and tested (unit tests, and save-then-load relation tests) |
@@ -376,7 +378,7 @@ Nothing is filtered at translation: the graph keeps every OSM tag. Each physical
 | `amenity=parking` | Car boarding and alighting |
 | `amenity=bicycle_parking` | Motorbike boarding and alighting |
 
-Which agent type uses which edges (its OE) is decided inside each method, from these tags.
+Which agent uses which edges (its OE) is given by its zones, a list of these tags written in the experiment settings.
 
 ## GIS focus — data lifecycle
 
@@ -526,7 +528,7 @@ During a run there are two levels: the saved physical environment, which never c
 
 - **A change is an overlay entry:** an added edge is a new overlay edge, a closed road a flag, a delay a speed factor, congestion a load turned into a BPR cost. The saved file is never touched.
 - **The method reads the physical environment (read-only) and sends actions** to the `SimulationEngine`, which checks them before applying them.
-- **What the method keeps inside is its own business:** ALMAA's manager, DMAS's layers or any OE are built and updated inside the method, from what it reads.
+- **What the method keeps inside is its own business:** ALMAA's manager, DMAS's layers or cost matrices are built and updated inside the method, from what it reads. The OEs are not: they are the agents' zones, physical rules shared by the simulation and every method.
 - **Visualization** replays Flink's event log over the physical environment.
 
 ## Adding a source, an agent type, an event or a method
@@ -542,8 +544,8 @@ Each of these additions fits in one or two files, without touching the core.
 
 **New agent type** (example: bicycle)
 
-1. Declare it in the scenario config: speed range, capacity.
-2. In each method that uses it, define its OE (allowed edges and boarding nodes, chosen from their OSM tags) inside the method.
+1. Declare it in the experiment settings: its type name, speed range, zones (the OSM tags of the edges it can use), stops (the OSM tags of the nodes where agents get on and off) and capacity.
+2. Make sure the physical environment query keeps the tags of these zones and stops.
 3. If its behavior differs, add an agent class and register it in the simulation's entity registry.
 
 **New event type** (example: a road closure announced in advance)
@@ -555,7 +557,7 @@ Each of these additions fits in one or two files, without touching the core.
 **New method**
 
 1. Implement `Method`: at each step, read the physical environment (read-only) and return actions.
-2. If it needs its own view of the world (OEs, cost matrix, POI graph), build and update it inside the method.
+2. If it needs its own view of the world (cost matrix, POI graph), build and update it inside the method; the OEs are the agents' zones.
 3. Register it by name; the scenario config picks the method.
 4. Pass the contract test suite shared by all methods.
 

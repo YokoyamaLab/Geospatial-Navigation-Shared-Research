@@ -22,6 +22,8 @@ classDiagram
     +add_edge(id, source, target) Edge&
     +node(id) Node*
     +edge(id) Edge*
+    +node(id) const Node*
+    +edge(id) const Edge*
     +nodes() map
     +edges() map
   }
@@ -32,6 +34,8 @@ classDiagram
     osm_id : int64
     tags : map
     relations : OsmMembership[]
+    agents : set of AgentId
+    tasks : set of TaskId
   }
   class Edge {
     id : GeoId
@@ -40,6 +44,7 @@ classDiagram
     osm_way_id : int64
     tags : map
     relations : OsmMembership[]
+    agents : set of AgentId
   }
   PhysicalEnvironment *-- Node
   PhysicalEnvironment *-- Edge
@@ -64,13 +69,19 @@ table of ways or relations: an edge carries the tags and relations of its way it
 
 Always kept: `id`, `out_edges`, `target` (the links). `node_meta` and `edge_meta` of the settings are not used.
 
+`Node::agents`, `Node::tasks` and `Edge::agents` are not read from the settings: they hold the ids of the
+[meta-agents](meta_agent.md) and [tasks](task.md) on that element during an episode. Only the meta-agents that
+are not inside another one are listed: a car carrying a user counts once on its edge (its load for BPR). A task
+waits on a node, never on an edge. They start empty, and the saver does not write them: the file of `data/area`
+stays the static map.
+
 ## Functions
 
 | Function | Input | Output |
 | --- | --- | --- |
 | `add_node` | id, lat, lon | the new node; throws `std::invalid_argument` if the id is taken |
 | `add_edge` | id, source id, target id | the new edge, added to the source's `out_edges`; throws `std::out_of_range` if a node is unknown, `std::invalid_argument` if the id is taken |
-| `node` / `edge` | id | pointer to the element, or `nullptr` |
+| `node` / `edge` | id | pointer to the element, or `nullptr`; `const` on a `const` environment, else modifiable (to change `agents` and `tasks`) |
 | `nodes` / `edges` | — | every node / edge, sorted by id |
 
 ## Example
@@ -92,8 +103,8 @@ for (const PhysicalEnvironment::Edge* e : env.node(1)->out_edges) {
   the graph. They are not contiguous: the environment holds a part of the graph.
 - **Pointers stay valid:** `std::map` never moves its elements, and nothing is erased.
 - **Not copyable, only movable**, as the graph.
-- **Read only after building:** `node` and `edge` return `const` pointers; only `add_node` and `add_edge`
-  give a node or an edge to fill.
+- **The physical environment is the current state of the episode:** besides the map, its nodes and edges
+  hold the agents and tasks on them. The links (`out_edges`, `target`) never change after building.
 
 ## Outputs
 
@@ -103,7 +114,7 @@ In memory only; the [physical environment saver](../Savers/physical_environment_
 
 | Test (labels) | Checks |
 | --- | --- |
-| `physical_environment_unit_test` (`structures;unit`) | each function alone: ids given, ids taken, unknown nodes, lookups, sorting, not copyable, addresses kept after a move |
+| `physical_environment_unit_test` (`structures;unit`) | each function alone: ids given, ids taken, unknown nodes, lookups, agents and tasks on a node, agents on an edge, sorting, not copyable, addresses kept after a move |
 | `physical_environment_relation_test` (`structures;relation`) | `add_node` + `add_edge`: nodes and edges added in any order link by pointers |
 
 That a selected environment stays usable once its input is gone is checked by `environment_selector_unit_test`.

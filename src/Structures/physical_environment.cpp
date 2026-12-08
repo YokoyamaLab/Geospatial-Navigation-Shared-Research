@@ -42,4 +42,14 @@ const PhysicalEnvironment::Edge* PhysicalEnvironment::edge(GeoId id) const {
     return it == edges_.end() ? nullptr : &it->second;
 }
 
+PhysicalEnvironment::Node* PhysicalEnvironment::node(GeoId id) {
+    auto it = nodes_.find(id);
+    return it == nodes_.end() ? nullptr : &it->second;
+}
+
+PhysicalEnvironment::Edge* PhysicalEnvironment::edge(GeoId id) {
+    auto it = edges_.find(id);
+    return it == edges_.end() ? nullptr : &it->second;
+}
+
 }  // namespace geospatial
