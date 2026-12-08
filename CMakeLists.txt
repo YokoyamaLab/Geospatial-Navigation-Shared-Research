@@ -99,6 +99,12 @@ set_tests_properties(project_path_relation_test PROPERTIES LABELS "security;rela
 add_test(NAME tests_script_e2e_test COMMAND main tests "gis&echo")
 set_tests_properties(tests_script_e2e_test PROPERTIES LABELS "security;e2e" PASS_REGULAR_EXPRESSION "Not a label: gis&echo")
 
+# Tests of progress.hpp
+add_executable(progress_unit_test tests/progress_unit_test.cpp)
+target_include_directories(progress_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
+add_test(NAME progress_unit_test COMMAND progress_unit_test)
+set_tests_properties(progress_unit_test PROPERTIES LABELS "progress;unit")
+
 # Tests of graph.cpp
 add_executable(graph_unit_test tests/Structures/graph/graph_unit_test.cpp)
 target_include_directories(graph_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)

@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "progress.hpp"
+
 namespace geospatial {
 
 // Keeps the settings used by translate.
@@ -11,15 +13,18 @@ EnvironmentSelector::EnvironmentSelector(PhysicalEnvironmentSettings settings) :
 PhysicalEnvironment EnvironmentSelector::translate(PhysicalEnvironment environment) const {
     const std::set<GeoId> kept = largest_component(environment);
     PhysicalEnvironment selected;
+    Progress bar("Select edges and nodes", environment.nodes().size());
     // Edges whose tags have one of "edges", with their two nodes (an edge does not store its source:
     // it is the node whose out_edges hold it). Its target is in the same component as its source.
-    for (const auto& [id, node] : environment.nodes())
+    for (const auto& [id, node] : environment.nodes()) {
+        bar.next();
         for (const PhysicalEnvironment::Edge* edge : node.out_edges)
             if (kept.contains(id) && has_tag(edge->tags, settings_.edges)) {
                 copy_node(node, selected);
                 copy_node(*edge->target, selected);
                 copy_edge(node.id, *edge, selected);
             }
+    }
     // Nodes whose tags have one of "nodes".
     for (const auto& [id, node] : environment.nodes())
         if (kept.contains(id) && has_tag(node.tags, settings_.nodes)) copy_node(node, selected);

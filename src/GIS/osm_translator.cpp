@@ -16,6 +16,7 @@
 #include <unordered_set>
 #include <utility>
 
+#include "progress.hpp"
 #include "project_path.hpp"
 
 namespace geospatial {
@@ -355,13 +356,23 @@ private:
     std::vector<std::pair<std::int64_t, std::int64_t>> parents_;  // (relation, member relation)
 };
 
+template <typename AnyHandler>
+void read_all(osmium::io::Reader& reader, AnyHandler& handler, const std::string& name) {
+    Progress bar(name, reader.file_size());
+    while (const osmium::memory::Buffer buffer = reader.read()) {
+        osmium::apply(buffer, handler);
+        bar.show(reader.offset());
+    }
+    bar.show(reader.file_size());
+}
+
 }  // namespace
 
 std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& box, double zone_lat_minutes,
                                   double zone_lon_minutes, const std::filesystem::path& folder, std::size_t max_bytes) {
     ZoneFinder finder(box, zone_lat_minutes, zone_lon_minutes);
     osmium::io::Reader first_read(inside_project(file).string());
-    osmium::apply(first_read, finder);
+    read_all(first_read, finder, "Sort by zone, read 1/2");
     first_read.close();
     finder.follow_member_relations();
 
@@ -386,7 +397,8 @@ std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& 
     };
 
     osmium::io::Reader second_read(inside_project(file).string());
-    while (const osmium::memory::Buffer buffer = second_read.read())
+    Progress bar("Sort by zone, read 2/2", second_read.file_size());
+    while (const osmium::memory::Buffer buffer = second_read.read()) {
         for (const osmium::OSMObject& object : buffer.select<osmium::OSMObject>()) {
             if (object.type() == osmium::item_type::way) finder.forget_nodes();
             for (const ZoneId zone : finder.zones_of(object.type(), object.id())) {
@@ -399,6 +411,9 @@ std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& 
             // The relations of a zone stay in one file: they can be members of each other.
             if (bytes > max_bytes && object.type() != osmium::item_type::relation) write_buffers(bytes / zones.size());
         }
+        bar.show(second_read.offset());
+    }
+    bar.show(second_read.file_size());
     second_read.close();
     write_buffers(0);
     return zones;
@@ -412,7 +427,7 @@ Graph OsmTranslator::translate(Graph graph) const {
     if (!std::filesystem::exists(file_)) throw std::runtime_error("OsmTranslator: no such file: " + file_.string());
     Handler handler(graph, box_);
     osmium::io::Reader reader(file_.string());
-    osmium::apply(reader, handler);
+    read_all(reader, handler, "Translate OSM");
     reader.close();
     handler.add_neighbours(file_);
     handler.add_edges();

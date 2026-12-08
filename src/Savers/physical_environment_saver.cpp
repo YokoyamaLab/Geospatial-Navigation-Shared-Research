@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "progress.hpp"
+
 namespace geospatial {
 
 // Returns the OSM relations of one element as JSON: [{"relation_id": ..., "role": ...}].
@@ -30,7 +32,9 @@ bool PhysicalEnvironmentSaver::save(const PhysicalEnvironment& environment) cons
                                   {"max_lat", settings_.max_lat}, {"max_lon", settings_.max_lon}}},
                         {"nodes", nlohmann::json::array()},
                         {"edges", nlohmann::json::array()}};
+    Progress bar("Save physical environment", environment.nodes().size());
     for (const auto& [id, node] : environment.nodes()) {
+        bar.next();
         json["nodes"].push_back(nlohmann::json{{"id", id}, {"lat", node.lat}, {"lon", node.lon},
                                                {"osm_id", node.osm_id}, {"tags", node.tags},
                                                {"relations", relations_json(node.relations)}});

@@ -1,6 +1,7 @@
 #include "Loaders/physical_environment_loader.hpp"
 
 #include "Loaders/region_loader.hpp"
+#include "progress.hpp"
 
 namespace geospatial {
 
@@ -30,7 +31,9 @@ PhysicalEnvironment PhysicalEnvironmentLoader::from_graph(const Graph& graph, do
             copy.relations = node.osm.relations;
         }
 
-    for (const auto& [id, node] : graph.nodes())
+    Progress bar("Load physical environment", graph.nodes().size());
+    for (const auto& [id, node] : graph.nodes()) {
+        bar.next();
         for (const Edge* edge : node.out_edges) {
             if (environment.node(id) == nullptr || environment.node(edge->target->id) == nullptr) continue;
             PhysicalEnvironment::Edge& copy = environment.add_edge(edge->id, id, edge->target->id);
@@ -41,6 +44,7 @@ PhysicalEnvironment PhysicalEnvironmentLoader::from_graph(const Graph& graph, do
             copy.tags = way->osm.tags;
             copy.relations = way->osm.relations;
         }
+    }
     return environment;
 }
 

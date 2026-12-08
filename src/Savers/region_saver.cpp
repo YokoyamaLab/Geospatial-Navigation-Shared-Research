@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "progress.hpp"
+
 namespace geospatial {
 
 // Returns the OSM data of one element as JSON.
@@ -138,8 +140,11 @@ bool RegionSaver::save(const Graph& graph) const {
         for (Tile* tile : relation_tiles[id]) tile->relations.push_back(&relation);
 
     // One JSON in memory at a time.
-    for (const auto& [file, tile] : tiles)
+    Progress bar("Save tiles", tiles.size());
+    for (const auto& [file, tile] : tiles) {
         if (!write_json(file, tile_json(tile))) return false;
+        bar.next();
+    }
     return true;
 }
 

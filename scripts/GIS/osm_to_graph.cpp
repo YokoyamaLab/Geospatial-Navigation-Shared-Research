@@ -8,6 +8,7 @@
 #include "GIS/osm_translator.hpp"
 #include "Readers/geospatial_region_reader.hpp"
 #include "Savers/region_saver.hpp"
+#include "progress.hpp"
 #include "project_path.hpp"
 #include "scripts/script.hpp"
 
@@ -38,15 +39,17 @@ bool osm_to_graph(const std::filesystem::path& data, const std::filesystem::path
                      zone_minutes(settings.tile_lon_minutes, 30), temporary, max_bytes);  // a quarter of the JIS 1st mesh
 
     bool saved = true;
-    for (std::size_t i = 0; i < zones.size() && saved; ++i) {
-        const Graph graph = translate_zone(zones[i]);
-        std::cout << "zone " << i + 1 << "/" << zones.size() << ": " << graph.nodes().size() << " nodes, "
-                  << graph.edges().size() << " edges" << std::endl;
-        settings.min_lat = zones[i].box.min_lat;
-        settings.min_lon = zones[i].box.min_lon;
-        settings.max_lat = zones[i].box.max_lat;
-        settings.max_lon = zones[i].box.max_lon;
-        saved = RegionSaver(data / "regions", settings).save(graph);
+    {
+        Progress bar("Translate and save zones", zones.size());
+        for (const OsmZone& zone : zones) {
+            settings.min_lat = zone.box.min_lat;
+            settings.min_lon = zone.box.min_lon;
+            settings.max_lat = zone.box.max_lat;
+            settings.max_lon = zone.box.max_lon;
+            saved = RegionSaver(data / "regions", settings).save(translate_zone(zone));
+            if (!saved) break;
+            bar.next();
+        }
     }
     std::filesystem::remove_all(temporary);
     std::cout << (saved ? "tiles saved in " : "cannot write the tiles in ") << (data / "regions").string() << "\n";

@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "progress.hpp"
 #include "project_path.hpp"
 
 namespace geospatial {
@@ -51,10 +52,12 @@ Graph RegionLoader::load(double min_lat, double min_lon, double max_lat, double 
     const auto first_col = static_cast<std::int64_t>(std::floor(min_lon * 60 / settings_.tile_lon_minutes));
     const auto last_col = static_cast<std::int64_t>(std::floor(max_lon * 60 / settings_.tile_lon_minutes));
     std::vector<nlohmann::json> tiles;
+    Progress bar("Load tiles", static_cast<std::size_t>((last_row - first_row + 1) * (last_col - first_col + 1)));
     for (std::int64_t row = first_row; row <= last_row; ++row)
         for (std::int64_t col = first_col; col <= last_col; ++col) {
             const std::filesystem::path file = tile_file(row, col);
             if (std::filesystem::exists(inside_project(file))) tiles.push_back(read_json(file));
+            bar.next();
         }
 
     Graph graph;
