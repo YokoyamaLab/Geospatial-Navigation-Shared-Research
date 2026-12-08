@@ -2,43 +2,17 @@
 
 ## Commands (Windows)
 
-In a console of the root of the repo, `C:\Geospatial-Navigation-Shared-Research`:
+Copy and paste everything into a Command Prompt (`cmd`, not PowerShell):
 
 ```bat
-:: 1. x64 compiler, in every new console (or open "x64 Native Tools Command Prompt for VS")
-"C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" x64
-
-:: 2. Libraries, once
+cd /d C:\Geospatial-Navigation-Shared-Research
+"C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" x64 <nul
 C:\libs\vcpkg\vcpkg install nlohmann-json:x64-windows libosmium:x64-windows
-
-:: 3. Configure, once (again after adding a file to CMakeLists.txt)
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVCPKG_TARGET_TRIPLET=x64-windows -DCMAKE_TOOLCHAIN_FILE=C:/libs/vcpkg/scripts/buildsystems/vcpkg.cmake
-
-:: 4. Build, after every change of the code
+py -m pip install matplotlib
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVCPKG_TARGET_TRIPLET=x64-windows -DCMAKE_TOOLCHAIN_FILE=C:/libs/vcpkg/scripts/buildsystems/vcpkg.cmake -DPYTHON_COMMAND=py
 cmake --build build
-
-:: 5. Tests
-build\main.exe tests all
-python tests\scripts\visualization\draw_environment_test.py
-
-:: 6. OSM -> Graph -> physical environment (each asks the number of a query of data\query\...)
-build\main.exe processing osm-to-graph
-build\main.exe processing graph-to-pe
-
-:: 7. Image 2D of a physical environment of data\area (asks its number), once: pip install matplotlib
-python scripts\visualization\draw_environment.py
+build\main.exe
 ```
-
-| Step | Writes |
-| --- | --- |
-| `osm-to-graph` | `data\regions\40x60\<row>_<col>.json` (Tokyo: `53_139.json`) |
-| `graph-to-pe` | `data\area\<experiment>_<region>.json` (basic query: `basic_tokyo_station.json`) |
-| `draw_environment.py` | the PNG next to the JSON chosen, e.g. `data\area\basic_tokyo_station.png` |
-
-If CMake shows `Hostx86\x86\cl.exe` (a 32-bit console) or does not find `nlohmann_json`: run step 1, delete the
-`build` folder (`rmdir /s /q build`), then step 3 again. On Linux or macOS: steps 3 and 4 without
-`-DVCPKG_TARGET_TRIPLET` and the toolchain (or with your own), then `./build/main ...`.
-Release is needed for the real `.pbf` files: libosmium is many times slower in Debug.
 
 > **Using these diagrams elsewhere.** Every diagram below is plain [Mermaid](https://mermaid.js.org) code.
 > - **GitHub / GitLab**: this file sits at the root of the repo; the ```` ```mermaid ```` blocks render automatically.

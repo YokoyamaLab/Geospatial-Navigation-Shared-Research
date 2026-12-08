@@ -97,6 +97,26 @@ static void test_osm_to_physical_environment() {
     CHECK(road.at("edges").size() == 4);
 }
 
+// Two queries make two tiles (border at 35.6815, between nodes 3 and 4); the area on both keeps the edge 3-4.
+static void test_two_queries_to_physical_environment() {
+    const std::filesystem::path data = data_folder("two_queries_to_pe_e2e_test");
+    const std::string tiles = R"({"script": "geospatial_region", "version": 1, "osm_file": "tiny.osm.pbf",
+        "tile_lat_minutes": 2.14089, "tile_lon_minutes": 60, "min_lon": 139.7, "max_lon": 139.8, )";
+    const std::filesystem::path south = write_query(data, "south.json", tiles + R"("min_lat": 35.679, "max_lat": 35.6814})");
+    const std::filesystem::path north = write_query(data, "north.json", tiles + R"("min_lat": 35.6816, "max_lat": 35.683})");
+    CHECK(osm_to_graph(data, south));
+    CHECK(osm_to_graph(data, north));
+    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "999_139.json"));
+    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "1000_139.json"));
+
+    const std::string area = R"("min_lat": 35.679, "min_lon": 139.759, "max_lat": 35.683, "max_lon": 139.763)";
+    const std::string both = R"("highway=residential", "railway=rail")";
+    CHECK(graph_to_physical_environment(data, south, write_query(data, "pe.json", environment_query("two", area, both, ""))));
+    const nlohmann::json json = nlohmann::json::parse(std::ifstream(data / "area" / "basic_two.json"));
+    CHECK(node_osm_ids(json) == (std::set<std::int64_t>{1, 2, 3, 4}));
+    CHECK(json.at("edges").size() == 6);
+}
+
 // graph_to_physical_environment(): throws for a bad query; returns false when data/area cannot be written.
 static void test_graph_to_physical_environment_refuses() {
     const std::filesystem::path data = data_folder("graph_to_pe_refuses_e2e_test");
@@ -112,6 +132,7 @@ static void test_graph_to_physical_environment_refuses() {
 int main() {
     RUN(test_graph_to_physical_environment);
     RUN(test_osm_to_physical_environment);
+    RUN(test_two_queries_to_physical_environment);
     RUN(test_graph_to_physical_environment_refuses);
     return test_report();
 }

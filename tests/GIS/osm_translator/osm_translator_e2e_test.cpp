@@ -64,27 +64,59 @@ void test_translate_updates() {
     for (const auto& [id, edge] : g.edges()) CHECK(g.way_of(id) != nullptr);
 }
 
-// tiny with a box: only the nodes inside it, the ways touching them, their edges whose two nodes are inside,
-// and every relation.
+// tiny with a box: the nodes inside it, the ways touching them, the nodes outside directly linked to them, and every
+// relation.
 void test_translate_box() {
     const Box without_4{35.679, 139.759, 35.6815, 139.7615};  // nodes 1, 2, 3
     Graph g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", without_4).translate(Graph{});
-    CHECK(g.nodes().size() == 3 && by_osm_id(g, 4) == static_cast<GeoId>(-1));
-    CHECK(g.ways.size() == 2);                     // way 11 touches node 3
-    CHECK(g.edges().size() == 4);                  // way 10 only: 3-4 has node 4 outside
-    CHECK(g.ways.at(11).edges.empty() && g.ways.at(11).osm.relations.size() == 1);
+    CHECK(g.nodes().size() == 4);  // 4 is outside, but linked to 3
+    const Node* neighbour = g.node(by_osm_id(g, 4));
+    CHECK(neighbour != nullptr && neighbour->osm.tags.at("amenity") == "parking" && neighbour->osm.relations.size() == 1);
+    CHECK(g.ways.size() == 2 && g.edges().size() == 6);
+    CHECK(g.ways.at(11).edges.size() == 2 && g.ways.at(11).osm.relations.size() == 1);
     CHECK(g.relations.size() == 2);
 
     const Box only_4{35.6815, 139.7615, 35.683, 139.763};
     g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", only_4).translate(Graph{});
-    CHECK(g.nodes().size() == 1 && g.node(by_osm_id(g, 4))->osm.relations.size() == 1);
+    CHECK(g.nodes().size() == 2 && by_osm_id(g, 3) != static_cast<GeoId>(-1));  // 4 and its neighbour 3, not 2
     CHECK(g.ways.size() == 1 && g.ways.count(11) == 1);  // way 10 has no node inside: skipped
-    CHECK(g.edges().empty());
+    CHECK(g.edges().size() == 2);
 
     const Box nowhere{0.0, 0.0, 1.0, 1.0};
     g = OsmTranslator(TEST_FIXTURES_DIR "/tiny.osm.pbf", nowhere).translate(Graph{});
     CHECK(g.nodes().empty() && g.ways.empty() && g.edges().empty());
     CHECK(g.relations.size() == 2);  // relations are always kept
+}
+
+// Two zones, border between nodes 3 and 4: each one has its nodes, the neighbour and the relations, even written
+// one element per file.
+void test_sort_by_zone() {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "sort_by_zone_test";
+    for (const std::size_t max_bytes : {std::size_t{0}, std::size_t{1'000'000}}) {
+        std::filesystem::remove_all(folder);
+        const std::vector<OsmZone> zones = sort_by_zone(TEST_FIXTURES_DIR "/tiny.osm.pbf", Box{}, 2.14089, 60, folder, max_bytes);
+        CHECK(zones.size() == 2);
+        if (zones.size() != 2) return;
+        CHECK((zones[0].files.size() == 1) == (max_bytes > 0));
+        CHECK(in_box(zones[0].box, 35.681, 139.761) && !in_box(zones[0].box, 35.682, 139.762));
+        CHECK(in_box(zones[1].box, 35.682, 139.762) && !in_box(zones[1].box, 35.681, 139.761));
+        CHECK(!in_box(zones[0].box, 35.681, 140.0));  // the border is in the next zone
+
+        Graph south;
+        for (const auto& file : zones[0].files) south = OsmTranslator(file).translate(std::move(south));
+        CHECK(south.nodes().size() == 4 && south.edges().size() == 6 && south.ways.size() == 2);
+        Graph north;
+        for (const auto& file : zones[1].files) north = OsmTranslator(file).translate(std::move(north));
+        CHECK(north.nodes().size() == 2 && north.edges().size() == 2 && north.ways.size() == 1);
+        CHECK(north.relations.size() == 2 && north.relations.at(20).osm.relations.size() == 1);
+    }
+
+    const Box nodes_1_2{35.679, 139.759, 35.6815, 139.7605};
+    const std::vector<OsmZone> small = sort_by_zone(TEST_FIXTURES_DIR "/tiny.osm.pbf", nodes_1_2, 40, 60, folder, 1'000'000);
+    CHECK(small.size() == 1);
+    const Graph graph = OsmTranslator(small.at(0).files.at(0)).translate(Graph{});
+    CHECK(graph.nodes().size() == 3 && graph.ways.size() == 1 && graph.relations.empty());  // 3 is the neighbour of 2
+    CHECK(sort_by_zone(TEST_FIXTURES_DIR "/tiny.osm.pbf", Box{0, 0, 1, 1}, 40, 60, folder, 1'000'000).empty());
 }
 
 }  // namespace
@@ -95,5 +127,6 @@ int main() {
     RUN(test_translate_bad_files);
     RUN(test_translate_keeps_existing_graph);
     RUN(test_translate_updates);
+    RUN(test_sort_by_zone);
     return test_report();
 }

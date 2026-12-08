@@ -11,7 +11,7 @@ namespace geospatial {
 // environment query, loads the area from the tiles of <data>/regions, keeps what is asked (EnvironmentSelector)
 // and saves it in <data>/area/<experiment>_<region>.json. Prints what it did. Returns false if the file cannot
 // be written; throws if a query or a tile cannot be read.
-// Use: main processing graph-to-pe       (asks a query of data/query/graphtope, then of data/query/osmtograph)
+// Use: main graph_to_physical_environment      (asks a query of data/query/graphtope, then of data/query/osmtograph)
 bool graph_to_physical_environment(const std::filesystem::path& data, const std::filesystem::path& region_query,
                                    const std::filesystem::path& environment_query);
 

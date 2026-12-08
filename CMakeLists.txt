@@ -60,22 +60,23 @@ add_library(loaders
 target_include_directories(loaders PUBLIC ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(loaders PUBLIC graph physical_environment readers)
 
-# ---- Scripts: the data processing lines run by main (OSM -> Graph, Graph -> physical environment),
-# and the choice of their query in the console
-add_library(scripts
-    scripts/choose_file.cpp
-    scripts/GIS/osm_to_graph.cpp
-    scripts/GIS/graph_to_physical_environment.cpp)
+# ---- Scripts: every .cpp of scripts/, found at each build
+file(GLOB_RECURSE SCRIPT_FILES CONFIGURE_DEPENDS scripts/*.cpp)
+add_library(scripts OBJECT ${SCRIPT_FILES})  # OBJECT: a static library would drop the scripts main does not call by name
 target_include_directories(scripts PUBLIC ${CMAKE_SOURCE_DIR})
 target_link_libraries(scripts PUBLIC gis readers savers loaders)
+target_compile_definitions(scripts PRIVATE
+    PROJECT_BUILD_DIR="${CMAKE_BINARY_DIR}"
+    PROJECT_BUILD_CONFIG="$<CONFIG>")
 
-# ---- main: launches tests, data processing and simulations (see main.cpp) -----------
+# ---- main: lists the scripts of scripts/ and runs the one chosen -----------------------
+set(PYTHON_COMMAND "python" CACHE STRING "Command that runs the Python scripts (python, py, ...)")
 add_executable(main main.cpp)
 target_link_libraries(main PRIVATE scripts)
 target_compile_definitions(main PRIVATE
-    PROJECT_BUILD_DIR="${CMAKE_BINARY_DIR}"
-    PROJECT_BUILD_CONFIG="$<CONFIG>"
-    PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
+    PROJECT_SCRIPTS_DIR="${CMAKE_SOURCE_DIR}/scripts"
+    PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+    PYTHON_COMMAND="${PYTHON_COMMAND}")
 
 # ---- Tests ---------------------------------------------------------------------------
 # One executable per test file. Labels choose what to run, e.g. ctest -L structures -L unit
@@ -234,3 +235,11 @@ target_link_libraries(graph_to_physical_environment_e2e_test PRIVATE scripts)
 target_compile_definitions(graph_to_physical_environment_e2e_test PRIVATE TEST_FIXTURES_DIR="${OSM_FIXTURES}")
 add_test(NAME graph_to_physical_environment_e2e_test COMMAND graph_to_physical_environment_e2e_test)
 set_tests_properties(graph_to_physical_environment_e2e_test PROPERTIES LABELS "scripts;e2e")
+
+# Test of the real tiles of data/regions, run alone: main tests data
+add_executable(regions_data_test tests/scripts/GIS/regions_data_test.cpp)
+target_include_directories(regions_data_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(regions_data_test PRIVATE gis readers)
+target_compile_definitions(regions_data_test PRIVATE TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
+add_test(NAME regions_data_test COMMAND regions_data_test)
+set_tests_properties(regions_data_test PROPERTIES LABELS "data" TIMEOUT 86400)

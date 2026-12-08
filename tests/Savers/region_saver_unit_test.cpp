@@ -88,6 +88,37 @@ static void test_save_one_way_across() {
     CHECK(chiba.at("edges").size() == 1 && chiba.at("edges")[0].at("source") == 1);
 }
 
+// save(): a node outside the box is only a linked node, even in the same tile; its own tile is not written, and an
+// edge between two nodes outside is left out.
+static void test_save_outside_box() {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_saver_outside_box_test";
+    std::filesystem::remove_all(folder);
+    GeospatialRegionSettings settings = region_test_settings();
+    settings.min_lat = 35.685;  // only node 102
+    settings.min_lon = 139.765;
+    settings.max_lat = 35.695;
+    settings.max_lon = 139.775;
+    Graph graph = region_test_graph();
+    GeoId n103 = 0;
+    GeoId n104 = 0;
+    for (const auto& [id, node] : graph.nodes()) {
+        if (node.osm.osm_id == 103) n103 = id;
+        if (node.osm.osm_id == 104) n104 = id;
+    }
+    graph.add_edge(n103, n104, 60000.0, 0);
+    CHECK(RegionSaver(folder, settings).save(graph));
+
+    std::set<std::string> files;
+    for (const auto& entry : std::filesystem::directory_iterator(folder / "40x60")) files.insert(entry.path().filename().string());
+    CHECK(files == (std::set<std::string>{"53_139.json"}));
+    const nlohmann::json tokyo = tile(folder, "53_139");
+    CHECK(ids(tokyo, "nodes") == (std::set<std::int64_t>{102}));
+    CHECK(ids(tokyo, "linked_nodes") == (std::set<std::int64_t>{101, 103, 104}));
+    CHECK(tokyo.at("linked_nodes").size() == 3);
+    CHECK(tokyo.at("edges").size() == 6);  // every edge of 102, not 103->104
+    CHECK(ids(tokyo, "ways") == (std::set<std::int64_t>{900, 901}));
+}
+
 // save(): returns false, writing nothing, when a node has no OSM id; returns false when a file
 // cannot be written (a file is in the way of the folder).
 static void test_save_refuses() {
@@ -106,6 +137,7 @@ static void test_save_refuses() {
 int main() {
     RUN(test_save);
     RUN(test_save_one_way_across);
+    RUN(test_save_outside_box);
     RUN(test_save_refuses);
     return test_report();
 }

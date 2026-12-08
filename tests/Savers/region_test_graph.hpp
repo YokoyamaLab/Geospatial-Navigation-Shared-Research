@@ -75,11 +75,15 @@ inline geospatial::Graph region_test_graph() {
     return graph;
 }
 
-// Settings of the geospatial region reader used with region_test_graph(): tiles of 40 x 60 minutes.
+// Settings of the geospatial region reader used with region_test_graph(): tiles of 40 x 60 minutes, whole Earth.
 inline geospatial::GeospatialRegionSettings region_test_settings() {
     geospatial::GeospatialRegionSettings settings;
     settings.tile_lat_minutes = 40;
     settings.tile_lon_minutes = 60;
+    settings.min_lat = -90;
+    settings.min_lon = -180;
+    settings.max_lat = 90;
+    settings.max_lon = 180;
     return settings;
 }
 

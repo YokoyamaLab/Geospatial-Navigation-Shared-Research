@@ -1,26 +1,58 @@
 #include "scripts/GIS/osm_to_graph.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <iostream>
+#include <utility>
 
 #include "GIS/osm_translator.hpp"
 #include "Readers/geospatial_region_reader.hpp"
 #include "Savers/region_saver.hpp"
+#include "scripts/script.hpp"
 
 namespace geospatial {
 
-// Script OSM -> Graph: reads the geospatial region query, translates the box of the .pbf it names (in <data>/OSM)
-// into a Graph, then saves the Graph as tiles in <data>/regions. Prints what it did. Returns false if a tile
-// cannot be written; throws if the query or the .pbf cannot be read.
-bool osm_to_graph(const std::filesystem::path& data, const std::filesystem::path& query) {
-    const GeospatialRegionSettings settings = GeospatialRegionReader(query).read();
-    const Box box{settings.min_lat, settings.min_lon, settings.max_lat, settings.max_lon};
-    const Graph graph = OsmTranslator(data / "OSM" / settings.osm_file, box).translate(Graph{});
-    std::cout << settings.osm_file << " -> graph: " << graph.nodes().size() << " nodes, " << graph.edges().size()
-              << " edges, " << graph.ways.size() << " ways, " << graph.relations.size() << " relations\n";
+// Size of a zone: as many whole tiles as fit in `minutes`, at least one.
+static double zone_minutes(double tile_minutes, double minutes) {
+    return tile_minutes * std::max(1.0, std::floor(minutes / tile_minutes));
+}
 
-    const bool saved = RegionSaver(data / "regions", settings).save(graph);
+static Graph translate_zone(const OsmZone& zone) {
+    Graph graph;
+    for (const Path& file : zone.files) {
+        graph = OsmTranslator(file).translate(std::move(graph));
+        std::filesystem::remove(file);
+    }
+    return graph;
+}
+
+bool osm_to_graph(const std::filesystem::path& data, const std::filesystem::path& query, std::size_t max_bytes) {
+    GeospatialRegionSettings settings = GeospatialRegionReader(query).read();
+    const Box box{settings.min_lat, settings.min_lon, settings.max_lat, settings.max_lon};
+    const Path temporary = data / "OSM" / "temporary";
+    std::filesystem::remove_all(temporary);
+    const std::vector<OsmZone> zones =
+        sort_by_zone(data / "OSM" / settings.osm_file, box, zone_minutes(settings.tile_lat_minutes, 40),
+                     zone_minutes(settings.tile_lon_minutes, 60), temporary, max_bytes);  // 40 x 60: JIS 1st mesh
+
+    bool saved = true;
+    for (std::size_t i = 0; i < zones.size() && saved; ++i) {
+        const Graph graph = translate_zone(zones[i]);
+        std::cout << "zone " << i + 1 << "/" << zones.size() << ": " << graph.nodes().size() << " nodes, "
+                  << graph.edges().size() << " edges" << std::endl;
+        settings.min_lat = zones[i].box.min_lat;
+        settings.min_lon = zones[i].box.min_lon;
+        settings.max_lat = zones[i].box.max_lat;
+        settings.max_lon = zones[i].box.max_lon;
+        saved = RegionSaver(data / "regions", settings).save(graph);
+    }
+    std::filesystem::remove_all(temporary);
     std::cout << (saved ? "tiles saved in " : "cannot write the tiles in ") << (data / "regions").string() << "\n";
     return saved;
 }
+
+static const AddScript added({"osm_to_graph", {"osmtograph"}, [](const Path& data, const std::vector<Path>& queries) {
+    return osm_to_graph(data, queries[0]);
+}});
 
 }  // namespace geospatial

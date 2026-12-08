@@ -8,6 +8,7 @@
 #include "Readers/geospatial_region_reader.hpp"
 #include "Readers/physical_environment_reader.hpp"
 #include "Savers/physical_environment_saver.hpp"
+#include "scripts/script.hpp"
 
 namespace geospatial {
 
@@ -31,5 +32,10 @@ bool graph_to_physical_environment(const std::filesystem::path& data, const std:
     std::cout << (saved ? "saved in " : "cannot write ") << saver.file().string() << "\n";
     return saved;
 }
+
+static const AddScript added({"graph_to_physical_environment", {"graphtope", "osmtograph"},
+                              [](const Path& data, const std::vector<Path>& queries) {
+    return graph_to_physical_environment(data, queries[1], queries[0]);
+}});
 
 }  // namespace geospatial

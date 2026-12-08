@@ -1,13 +1,19 @@
 #include "GIS/osm_translator.hpp"
 
 #include <osmium/handler.hpp>
+#include <osmium/index/map/flex_mem.hpp>
 #include <osmium/io/any_input.hpp>
+#include <osmium/io/pbf_output.hpp>
 #include <osmium/osm.hpp>
 #include <osmium/visitor.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <map>
+#include <set>
 #include <stdexcept>
+#include <unordered_set>
 #include <utility>
 
 namespace geospatial {
@@ -22,6 +28,17 @@ bool has_indexed_node(const osmium::Way& way, const NodeIndex& index) {
     for (const osmium::NodeRef& ref : way.nodes())
         if (index.contains(ref.ref())) return true;
     return false;
+}
+
+std::vector<std::int64_t> missing_neighbours(const OsmWay& way, const NodeIndex& index) {
+    std::vector<std::int64_t> missing;
+    for (std::size_t i = 0; i + 1 < way.node_refs.size(); ++i) {
+        const std::int64_t a = way.node_refs[i];
+        const std::int64_t b = way.node_refs[i + 1];
+        if (index.contains(a) && !index.contains(b)) missing.push_back(b);
+        if (index.contains(b) && !index.contains(a)) missing.push_back(a);
+    }
+    return missing;
 }
 
 // In: OSM element. Out: its OsmData (id, tags, metadata).
@@ -167,7 +184,8 @@ void attach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex&
 
 namespace {
 
-// Libosmium handler: nodes come first in an OSM file, so a way's edges are built when the way is read.
+// Libosmium handler: nodes come first in an OSM file, so the neighbours outside the box, known once the ways are
+// read, need a second read; the edges are built after it.
 class Handler : public osmium::handler::Handler {
 public:
     // In: graph to fill, box whose nodes are kept. Does: indexes the OSM nodes already in the graph.
@@ -180,13 +198,14 @@ public:
     }
 
     // In: way read from the file. Does: nothing if the way is unknown and has no node in the graph (outside the
-    // box); else remove_way_edges if the way is known, add_osm_way, add_way_edges.
+    // box); else remove_way_edges if the way is known, add_osm_way, missing_neighbours.
     void way(const osmium::Way& way) {
         const bool known = graph_.ways.count(way.id()) > 0;
         if (!known && !has_indexed_node(way, index_)) return;
         if (known) remove_way_edges(graph_, way.id(), index_);
         add_osm_way(graph_, way);
-        add_way_edges(graph_, way.id(), index_);
+        ways_.insert(way.id());
+        for (std::int64_t id : missing_neighbours(graph_.ways.at(way.id()), index_)) neighbours_.insert(id);
     }
 
     // In: relation read from the file. Does: detach_memberships if the relation is known, add_osm_relation.
@@ -194,6 +213,19 @@ public:
         if (graph_.relations.count(relation.id()) > 0) detach_memberships(graph_, relation.id(), index_);
         add_osm_relation(graph_, relation);
         relations_.push_back(relation.id());
+    }
+
+    void add_neighbours(const std::filesystem::path& file) {
+        if (neighbours_.empty()) return;
+        osmium::io::Reader reader(file.string(), osmium::osm_entity_bits::node);
+        while (const osmium::memory::Buffer buffer = reader.read())
+            for (const osmium::Node& node : buffer.select<osmium::Node>())
+                if (neighbours_.contains(node.id())) add_osm_node(graph_, node, index_);
+        reader.close();
+    }
+
+    void add_edges() {
+        for (std::int64_t id : ways_) add_way_edges(graph_, id, index_);
     }
 
     // Does: attach_memberships for every relation read (after the read: a member can come later in the file).
@@ -205,10 +237,170 @@ private:
     Graph& graph_;
     Box box_;
     NodeIndex index_;
+    std::set<std::int64_t> ways_;
+    std::unordered_set<std::int64_t> neighbours_;
     std::vector<std::int64_t> relations_;
 };
 
 }  // namespace
+
+namespace {
+
+using ZoneId = std::uint16_t;  // 1, 2, 3...; 0: no zone
+using ZoneSet = std::set<ZoneId>;
+using ZoneIndex = osmium::index::map::FlexMem<osmium::unsigned_object_id_type, ZoneId>;  // 2 bytes per id on a planet
+
+// First read of sort_by_zone: finds the zones of each element.
+class ZoneFinder : public osmium::handler::Handler {
+public:
+    ZoneFinder(const Box& box, double lat_minutes, double lon_minutes)
+        : box_(box), lat_minutes_(lat_minutes), lon_minutes_(lon_minutes) {}
+
+    void node(const osmium::Node& node) {
+        if (node.location().valid() && in_box(box_, node.location().lat(), node.location().lon()))
+            nodes_.set(node.positive_id(), zone_at(node.location().lat(), node.location().lon()));
+    }
+
+    void way(const osmium::Way& way) {
+        ZoneSet zones;
+        std::int64_t previous = 0;
+        ZoneId previous_zone = 0;
+        for (const osmium::NodeRef& ref : way.nodes()) {
+            const ZoneId zone = nodes_.get_noexcept(ref.positive_ref());
+            if (zone != 0) zones.insert(zone);
+            if (previous != 0 && zone != previous_zone) {
+                if (zone != 0) neighbours_[previous].insert(zone);
+                if (previous_zone != 0) neighbours_[ref.ref()].insert(previous_zone);
+            }
+            previous = ref.ref();
+            previous_zone = zone;
+        }
+        if (zones.empty()) return;
+        ways_.set(way.positive_id(), *zones.begin());
+        if (zones.size() > 1) shared_ways_[way.id()] = zones;
+    }
+
+    void relation(const osmium::Relation& relation) {
+        for (const osmium::RelationMember& member : relation.members()) {
+            if (member.type() == osmium::item_type::relation) parents_.push_back({relation.id(), member.ref()});
+            else relations_[relation.id()].merge(zones_of(member.type(), member.ref()));
+        }
+    }
+
+    // A relation goes where its member relations go, whatever their order in the file.
+    void follow_member_relations() {
+        bool changed = true;
+        while (changed) {
+            changed = false;
+            for (const auto& [parent, member] : parents_) {
+                ZoneSet& zones = relations_[parent];
+                const std::size_t before = zones.size();
+                zones.merge(zones_of(osmium::item_type::relation, member));
+                if (zones.size() > before) changed = true;
+            }
+        }
+    }
+
+    ZoneSet zones_of(osmium::item_type type, std::int64_t id) const {
+        if (type == osmium::item_type::relation) return find(relations_, id);
+        const bool is_node = type == osmium::item_type::node;
+        ZoneSet zones = find(is_node ? neighbours_ : shared_ways_, id);
+        const ZoneId zone = (is_node ? nodes_ : ways_).get_noexcept(static_cast<osmium::unsigned_object_id_type>(id));
+        if (zone != 0) zones.insert(zone);
+        return zones;
+    }
+
+    void forget_nodes() { nodes_.clear(); }
+
+    // Boxes of the zones 1, 2, 3...; a border belongs to the zone after it.
+    std::vector<Box> boxes() const {
+        std::vector<Box> boxes(zone_ids_.size());
+        const double lowest = std::numeric_limits<double>::lowest();
+        for (const auto& [place, zone] : zone_ids_) {
+            const auto& [row, col] = place;
+            boxes[zone - 1] = Box{std::max(box_.min_lat, row * lat_minutes_ / 60), std::max(box_.min_lon, col * lon_minutes_ / 60),
+                                  std::min(box_.max_lat, std::nextafter((row + 1) * lat_minutes_ / 60, lowest)),
+                                  std::min(box_.max_lon, std::nextafter((col + 1) * lon_minutes_ / 60, lowest))};
+        }
+        return boxes;
+    }
+
+private:
+    using ZoneSets = std::unordered_map<std::int64_t, ZoneSet>;
+
+    static ZoneSet find(const ZoneSets& sets, std::int64_t id) {
+        const auto it = sets.find(id);
+        return it == sets.end() ? ZoneSet{} : it->second;
+    }
+
+    ZoneId zone_at(double lat, double lon) {
+        const std::pair<double, double> place{std::floor(lat * 60 / lat_minutes_), std::floor(lon * 60 / lon_minutes_)};
+        const auto known = zone_ids_.find(place);
+        if (known != zone_ids_.end()) return known->second;
+        if (zone_ids_.size() == std::numeric_limits<ZoneId>::max()) throw std::runtime_error("sort_by_zone: too many zones");
+        return zone_ids_[place] = static_cast<ZoneId>(zone_ids_.size() + 1);
+    }
+
+    Box box_;
+    double lat_minutes_;
+    double lon_minutes_;
+    std::map<std::pair<double, double>, ZoneId> zone_ids_;  // (row, col) -> zone
+    ZoneIndex nodes_;
+    ZoneIndex ways_;         // first zone of each way
+    ZoneSets shared_ways_;   // ways in several zones
+    ZoneSets neighbours_;    // node -> other zones it is directly linked to
+    ZoneSets relations_;
+    std::vector<std::pair<std::int64_t, std::int64_t>> parents_;  // (relation, member relation)
+};
+
+}  // namespace
+
+std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& box, double zone_lat_minutes,
+                                  double zone_lon_minutes, const std::filesystem::path& folder, std::size_t max_bytes) {
+    ZoneFinder finder(box, zone_lat_minutes, zone_lon_minutes);
+    osmium::io::Reader first_read(file.string());
+    osmium::apply(first_read, finder);
+    first_read.close();
+    finder.follow_member_relations();
+
+    std::vector<OsmZone> zones;
+    std::vector<osmium::memory::Buffer> buffers;
+    for (const Box& zone_box : finder.boxes()) {
+        zones.push_back(OsmZone{zone_box, {}});
+        buffers.emplace_back(1024);
+    }
+    std::filesystem::create_directories(folder);
+    std::size_t bytes = 0;
+    const auto write_buffers = [&](std::size_t min_bytes) {
+        for (std::size_t i = 0; i < zones.size(); ++i) {
+            if (buffers[i].committed() == 0 || buffers[i].committed() < min_bytes) continue;
+            bytes -= buffers[i].committed();
+            zones[i].files.push_back(folder / (std::to_string(i) + "_" + std::to_string(zones[i].files.size()) + ".osm.pbf"));
+            osmium::io::Writer writer(zones[i].files.back().string(), osmium::io::overwrite::allow);
+            writer(std::move(buffers[i]));
+            writer.close();
+            buffers[i] = osmium::memory::Buffer(1024);
+        }
+    };
+
+    osmium::io::Reader second_read(file.string());
+    while (const osmium::memory::Buffer buffer = second_read.read())
+        for (const osmium::OSMObject& object : buffer.select<osmium::OSMObject>()) {
+            if (object.type() == osmium::item_type::way) finder.forget_nodes();
+            for (const ZoneId zone : finder.zones_of(object.type(), object.id())) {
+                osmium::memory::Buffer& target = buffers[zone - 1];
+                const std::size_t before = target.committed();
+                target.add_item(object);
+                target.commit();
+                bytes += target.committed() - before;
+            }
+            // The relations of a zone stay in one file: they can be members of each other.
+            if (bytes > max_bytes && object.type() != osmium::item_type::relation) write_buffers(bytes / zones.size());
+        }
+    second_read.close();
+    write_buffers(0);
+    return zones;
+}
 
 // In: path of the .pbf file read by translate, box whose nodes are kept (the whole Earth by default).
 OsmTranslator::OsmTranslator(std::filesystem::path file, Box box) : file_(std::move(file)), box_(box) {}
@@ -220,6 +412,8 @@ Graph OsmTranslator::translate(Graph graph) const {
     osmium::io::Reader reader(file_.string());
     osmium::apply(reader, handler);
     reader.close();
+    handler.add_neighbours(file_);
+    handler.add_edges();
     handler.attach_all();
     return graph;
 }

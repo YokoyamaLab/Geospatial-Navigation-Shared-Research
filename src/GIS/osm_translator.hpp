@@ -4,6 +4,7 @@
 #include "GIS/generic_translator.hpp"
 #include "Structures/graph.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <unordered_map>
@@ -36,6 +37,8 @@ bool in_box(const Box& box, double lat, double lon);
 // In: OSM way, index. Out: true if one of the way's nodes is in the index (so in the graph).
 bool has_indexed_node(const osmium::Way& way, const NodeIndex& index);
 
+std::vector<std::int64_t> missing_neighbours(const OsmWay& way, const NodeIndex& index);
+
 // In: OSM element. Out: its OsmData (id, tags, metadata).
 OsmData to_osm_data(const osmium::OSMObject& object);
 
@@ -66,8 +69,20 @@ void detach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex&
 // In: graph, OSM relation id, index. Does: adds the relation to the OsmData.relations of its members.
 void attach_memberships(Graph& graph, std::int64_t relation_id, const NodeIndex& index);
 
-// Translator of the OSM files: adds the elements of a .pbf file to a graph, only the nodes inside a box
-// and the ways touching them (every relation is kept). Without a box, the whole file is translated.
+// One zone of an OSM file: its box, and the small files holding its elements, to translate in this order.
+struct OsmZone {
+    Box box;
+    std::vector<std::filesystem::path> files;
+};
+
+// Sorts the elements of `file` (box only) into small files of `folder`, zone by zone: a zone gets its nodes, their
+// direct neighbours, and the ways and relations holding them. Keeps about `max_bytes` in memory before writing.
+std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& box, double zone_lat_minutes,
+                                  double zone_lon_minutes, const std::filesystem::path& folder, std::size_t max_bytes);
+
+// Translator of the OSM files: adds the elements of a .pbf file to a graph, only the nodes inside a box, the ways
+// touching them and the nodes outside directly linked to them (every relation is kept). Without a box, the whole
+// file is translated.
 class OsmTranslator : public GenericTranslator<Graph> {
 public:
     // In: path of the .pbf file read by translate, box whose nodes are kept (the whole Earth by default).

@@ -42,6 +42,18 @@ void test_has_indexed_node() {
     CHECK(!has_indexed_node(buffer.get<osmium::Way>(empty), index));
 }
 
+void test_missing_neighbours() {
+    const NodeIndex index{{1, 0}, {2, 1}};
+    OsmWay way;
+    CHECK(missing_neighbours(way, index).empty());
+    way.node_refs = {1, 2};
+    CHECK(missing_neighbours(way, index).empty());
+    way.node_refs = {97, 98, 1, 2, 99, 100};
+    CHECK(missing_neighbours(way, index) == (std::vector<std::int64_t>{98, 99}));  // not 97 nor 100: not directly linked
+    way.node_refs = {97, 98};
+    CHECK(missing_neighbours(way, index).empty());
+}
+
 void test_to_osm_data() {
     auto buffer = new_buffer();
     const auto pos = osmium::builder::add_node(buffer, _id(4), _version(2), _cid(101), _uid(8), _user("bob"),
@@ -194,6 +206,7 @@ int main(int argc, char** argv) {
     const std::map<std::string, void (*)()> tests = {
         {"in_box", test_in_box},
         {"has_indexed_node", test_has_indexed_node},
+        {"missing_neighbours", test_missing_neighbours},
         {"to_osm_data", test_to_osm_data},
         {"haversine_m", test_haversine_m},
         {"index_osm_nodes", test_index_osm_nodes},
