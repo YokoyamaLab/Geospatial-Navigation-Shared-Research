@@ -7,13 +7,14 @@
 #include <string>
 #include <vector>
 
+#include "project_path.hpp"
 #include "scripts/choose_file.hpp"
 #include "scripts/script.hpp"
 
 using namespace geospatial;
 
 bool run_python(const Path& file) {
-    const std::string command = PYTHON_COMMAND " \"" + file.string() + "\"";
+    const std::string command = PYTHON_COMMAND " \"" + inside_project(file).string() + "\"";
     return std::system(command.c_str()) == 0;
 }
 

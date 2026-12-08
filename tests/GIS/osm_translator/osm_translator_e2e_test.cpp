@@ -91,7 +91,7 @@ void test_translate_box() {
 // Two zones, border between nodes 3 and 4: each one has its nodes, the neighbour and the relations, even written
 // one element per file.
 void test_sort_by_zone() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "sort_by_zone_test";
+    const std::filesystem::path folder = test_folder() / "sort_by_zone_test";
     for (const std::size_t max_bytes : {std::size_t{0}, std::size_t{1'000'000}}) {
         std::filesystem::remove_all(folder);
         const std::vector<OsmZone> zones = sort_by_zone(TEST_FIXTURES_DIR "/tiny.osm.pbf", Box{}, 2.14089, 60, folder, max_bytes);

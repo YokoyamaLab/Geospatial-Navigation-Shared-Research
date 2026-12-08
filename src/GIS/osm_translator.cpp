@@ -16,6 +16,8 @@
 #include <unordered_set>
 #include <utility>
 
+#include "project_path.hpp"
+
 namespace geospatial {
 
 // In: box, point (lat, lon in degrees). Out: true if the point is inside the box, borders included.
@@ -358,7 +360,7 @@ private:
 std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& box, double zone_lat_minutes,
                                   double zone_lon_minutes, const std::filesystem::path& folder, std::size_t max_bytes) {
     ZoneFinder finder(box, zone_lat_minutes, zone_lon_minutes);
-    osmium::io::Reader first_read(file.string());
+    osmium::io::Reader first_read(inside_project(file).string());
     osmium::apply(first_read, finder);
     first_read.close();
     finder.follow_member_relations();
@@ -369,21 +371,21 @@ std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& 
         zones.push_back(OsmZone{zone_box, {}});
         buffers.emplace_back(1024);
     }
-    std::filesystem::create_directories(folder);
+    std::filesystem::create_directories(inside_project(folder));
     std::size_t bytes = 0;
     const auto write_buffers = [&](std::size_t min_bytes) {
         for (std::size_t i = 0; i < zones.size(); ++i) {
             if (buffers[i].committed() == 0 || buffers[i].committed() < min_bytes) continue;
             bytes -= buffers[i].committed();
             zones[i].files.push_back(folder / (std::to_string(i) + "_" + std::to_string(zones[i].files.size()) + ".osm.pbf"));
-            osmium::io::Writer writer(zones[i].files.back().string(), osmium::io::overwrite::allow);
+            osmium::io::Writer writer(inside_project(zones[i].files.back()).string(), osmium::io::overwrite::allow);
             writer(std::move(buffers[i]));
             writer.close();
             buffers[i] = osmium::memory::Buffer(1024);
         }
     };
 
-    osmium::io::Reader second_read(file.string());
+    osmium::io::Reader second_read(inside_project(file).string());
     while (const osmium::memory::Buffer buffer = second_read.read())
         for (const osmium::OSMObject& object : buffer.select<osmium::OSMObject>()) {
             if (object.type() == osmium::item_type::way) finder.forget_nodes();
@@ -403,7 +405,7 @@ std::vector<OsmZone> sort_by_zone(const std::filesystem::path& file, const Box& 
 }
 
 // In: path of the .pbf file read by translate, box whose nodes are kept (the whole Earth by default).
-OsmTranslator::OsmTranslator(std::filesystem::path file, Box box) : file_(std::move(file)), box_(box) {}
+OsmTranslator::OsmTranslator(std::filesystem::path file, Box box) : file_(inside_project(file)), box_(box) {}
 
 // In: graph. Out: the graph with the elements of the .pbf file added or updated; throws if the file is missing or unreadable.
 Graph OsmTranslator::translate(Graph graph) const {

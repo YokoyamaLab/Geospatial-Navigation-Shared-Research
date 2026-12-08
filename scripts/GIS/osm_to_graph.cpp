@@ -8,6 +8,7 @@
 #include "GIS/osm_translator.hpp"
 #include "Readers/geospatial_region_reader.hpp"
 #include "Savers/region_saver.hpp"
+#include "project_path.hpp"
 #include "scripts/script.hpp"
 
 namespace geospatial {
@@ -30,6 +31,7 @@ bool osm_to_graph(const std::filesystem::path& data, const std::filesystem::path
     GeospatialRegionSettings settings = GeospatialRegionReader(query).read();
     const Box box{settings.min_lat, settings.min_lon, settings.max_lat, settings.max_lon};
     const Path temporary = data / "OSM" / "temporary";
+    inside_project(temporary);
     std::filesystem::remove_all(temporary);
     const std::vector<OsmZone> zones =
         sort_by_zone(data / "OSM" / settings.osm_file, box, zone_minutes(settings.tile_lat_minutes, 20),

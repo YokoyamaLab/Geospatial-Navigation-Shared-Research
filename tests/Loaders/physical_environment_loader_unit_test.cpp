@@ -49,7 +49,7 @@ static void test_from_graph() {
 // load(): reads the tiles the box touches, then cuts at the box: the linked node of another tile and the
 // edges to it are dropped; a broken tile file throws.
 static void test_load() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "physical_environment_loader_test";
+    const std::filesystem::path folder = test_folder() / "physical_environment_loader_test";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "40x60");
     const std::string meta = R"({"version": 1, "changeset": 0, "timestamp": 0, "uid": 0, "user": "", "visible": true})";

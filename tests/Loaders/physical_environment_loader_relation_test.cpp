@@ -20,7 +20,7 @@ static std::set<std::int64_t> osm_ids(const PhysicalEnvironment& environment) {
 // save() then load(): an area across the border of tiles 53_139 and 53_140 keeps the edges crossing it; an
 // area inside tile 53_139 drops the linked nodes outside it.
 static void test_save_then_load() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "physical_environment_loader_relation_test";
+    const std::filesystem::path folder = test_folder() / "physical_environment_loader_relation_test";
     std::filesystem::remove_all(folder);
     CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
     const PhysicalEnvironmentLoader loader(folder, region_test_settings());

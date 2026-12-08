@@ -19,6 +19,7 @@ GeospatialRegionSettings GeospatialRegionReader::read() {
 
     settings.osm_file = get<std::string>("osm_file");
     if (settings.osm_file.empty()) fail("osm_file", "must name a file of data/OSM");
+    if (settings.osm_file.find_first_of("/\\:") != std::string::npos) fail("osm_file", "must be a name, not a path");
 
     settings.min_lat = get<double>("min_lat");
     settings.min_lon = get<double>("min_lon");

@@ -3,12 +3,14 @@
 #include <fstream>
 #include <stdexcept>
 
+#include "project_path.hpp"
+
 namespace geospatial {
 
 // Opens and parses `file`, then checks that its "script" and "version" are the expected ones.
 GenericReader::GenericReader(const std::filesystem::path& file, const std::string& script, int version)
     : file_(file) {
-    std::ifstream in(file);
+    std::ifstream in(inside_project(file));
     if (!in) throw std::runtime_error(file.string() + ": cannot open the file");
     try {
         json_ = nlohmann::json::parse(in);

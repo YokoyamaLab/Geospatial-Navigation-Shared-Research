@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <vector>
 
+#include "project_path.hpp"
+
 namespace geospatial {
 
 // Lists the .json files of `folder` (sorted by name) under `title`, then reads the number of one from `in`;
@@ -10,7 +12,7 @@ namespace geospatial {
 std::filesystem::path choose_file(const std::filesystem::path& folder, const std::string& title, std::istream& in,
                                   std::ostream& out) {
     std::vector<std::filesystem::path> files;
-    if (std::filesystem::is_directory(folder))
+    if (std::filesystem::is_directory(inside_project(folder)))
         for (const auto& entry : std::filesystem::directory_iterator(folder))
             if (entry.is_regular_file() && entry.path().extension() == ".json") files.push_back(entry.path());
     std::sort(files.begin(), files.end());

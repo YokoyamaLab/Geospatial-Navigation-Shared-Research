@@ -52,7 +52,7 @@ static const Node* by_osm_id(const Graph& graph, std::int64_t osm_id) {
 // the border); two tiles give each node, edge, way and relation once, a node of a loaded tile winning over
 // its copies; a box with no tile file gives an empty graph; a broken tile file throws.
 static void test_load() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_loader_test";
+    const std::filesystem::path folder = test_folder() / "region_loader_test";
     write_tiles(folder);
     GeospatialRegionSettings settings;
     settings.tile_lat_minutes = 40;

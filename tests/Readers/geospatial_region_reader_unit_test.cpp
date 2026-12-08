@@ -60,6 +60,8 @@ static void test_read() {
     CHECK(read_throws(query("geospatial_region_zero.json", zero, "kanto.osm.pbf", station)));
     CHECK(read_throws(query("geospatial_region_too_wide.json", too_wide, "kanto.osm.pbf", station)));
     CHECK(read_throws(query("geospatial_region_no_file.json", jis, "", station)));
+    for (const char* path : {"../kanto.osm.pbf", "..\\\\kanto.osm.pbf", "C:/kanto.osm.pbf", "C:kanto.osm.pbf", "/kanto.osm.pbf"})
+        CHECK(read_throws(query("geospatial_region_path.json", jis, path, station)));
     CHECK(read_throws(query("geospatial_region_swapped.json", jis, "kanto.osm.pbf", swapped)));
     CHECK(read_throws(query("geospatial_region_no_max_lon.json", jis, "kanto.osm.pbf", no_max_lon)));
     CHECK(read_throws(write_json("geospatial_region_no_osm_file.json", R"({

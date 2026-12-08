@@ -13,6 +13,8 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts" / "visualization"))
 import draw_environment as draw  # noqa: E402
 
+tempfile.tempdir = str(draw.ROOT / "build")  # the test files stay inside the project
+
 # Physical environment of the tests: a primary road 1 <-> 2, a footway 2 -> 3, a parking (node 3).
 ENVIRONMENT = {
     "area": {"experiment": "basic", "region": "test", "min_lat": 35.67, "min_lon": 139.75, "max_lat": 35.69, "max_lon": 139.78},
@@ -33,6 +35,19 @@ def write(folder, name, content):
 
 
 class DrawEnvironmentTest(unittest.TestCase):
+    # inside_project(): gives the real path inside the project, refuses the others; so do choose, load and draw.
+    def test_inside_project(self):
+        self.assertEqual(draw.inside_project(draw.ROOT / "data" / ".." / "main.cpp"), draw.ROOT / "main.cpp")
+        outside = draw.ROOT / ".." / "outside.json"
+        for path in (outside, draw.ROOT.parent, str(draw.ROOT) + "-other"):
+            with self.assertRaises(SystemExit):
+                draw.inside_project(path)
+        for call in (lambda: draw.choose(draw.ROOT.parent), lambda: draw.load(outside),
+                     lambda: draw.draw({1: (1.0, 1.0, {})}, [], "t", (0, 0, 2, 2), outside.with_suffix(".png"))):
+            with self.assertRaisesRegex(SystemExit, "outside the project"):
+                call()
+        self.assertFalse(outside.with_suffix(".png").exists())
+
     # edge_style(): railway first, highway values by class ("_link" as its road), other for the rest.
     def test_edge_style(self):
         self.assertEqual(draw.edge_style({"railway": "rail", "highway": "primary"}), draw.RAILWAY)

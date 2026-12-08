@@ -41,7 +41,7 @@ static std::map<std::int64_t, const Node*> nodes_of(const Graph& graph) {
 // save() then load() of every tile: same nodes (position and OSM data), same edges (one has no way),
 // same ways, same relations, except relation 9 whose only member is outside the graph.
 static void test_save_then_load_all() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_test";
+    const std::filesystem::path folder = test_folder() / "region_relation_test";
     std::filesystem::remove_all(folder);
     const Graph saved = region_test_graph();
     CHECK(RegionSaver(folder, region_test_settings()).save(saved));
@@ -83,7 +83,7 @@ static void test_save_then_load_all() {
 // save() then load() of the tile of Tokyo only: its nodes, their linked nodes, every edge touching its nodes
 // (none lost at the borders), and the ways and relations they need.
 static void test_save_then_load_one_tile() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_one_test";
+    const std::filesystem::path folder = test_folder() / "region_relation_one_test";
     std::filesystem::remove_all(folder);
     CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
     const Graph tokyo = RegionLoader(folder, region_test_settings()).load(35.60, 139.60, 35.80, 139.90);
@@ -98,7 +98,7 @@ static void test_save_then_load_one_tile() {
 // save() then load() of a small box just south-west of (0, 0): the loader finds tile -1_-1 (rounded
 // down, not toward 0) and its node 106.
 static void test_save_then_load_south_west() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_south_west_test";
+    const std::filesystem::path folder = test_folder() / "region_relation_south_west_test";
     std::filesystem::remove_all(folder);
     CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
     const Graph south_west = RegionLoader(folder, region_test_settings()).load(-0.2, -0.2, -0.05, -0.05);
@@ -107,7 +107,7 @@ static void test_save_then_load_south_west() {
 
 // save() then load() of a tile cut in the middle: throws instead of giving a part of the tile.
 static void test_save_then_load_cut_tile() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_cut_test";
+    const std::filesystem::path folder = test_folder() / "region_relation_cut_test";
     std::filesystem::remove_all(folder);
     CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
     const std::filesystem::path tile = folder / "40x60" / "53_139.json.gz";

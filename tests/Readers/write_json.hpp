@@ -5,9 +5,11 @@
 #include <fstream>
 #include <string>
 
-// Writes `text` into the temporary file `name` and returns its path (tests only, never in data/).
+#include "test_support.hpp"
+
+// Writes `text` into the test file `name` and returns its path (tests only, never in data/).
 inline std::filesystem::path write_json(const std::string& name, const std::string& text) {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / name;
+    const std::filesystem::path path = test_folder() / name;
     std::ofstream(path) << text;
     return path;
 }

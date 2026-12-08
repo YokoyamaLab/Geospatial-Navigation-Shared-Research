@@ -26,7 +26,7 @@ static std::set<std::int64_t> ids(const nlohmann::json& tile, const std::string&
 // getting a copy of the other node in "linked_nodes"; a way and a relation go into every tile holding one
 // of their members.
 static void test_save() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_saver_test";
+    const std::filesystem::path folder = test_folder() / "region_saver_test";
     std::filesystem::remove_all(folder);
     CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
 
@@ -67,7 +67,7 @@ static void test_save() {
 // save(): an edge crossing a border in one direction only is still in both tiles, each with a copy of the
 // node on the other side.
 static void test_save_one_way_across() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_saver_one_way_test";
+    const std::filesystem::path folder = test_folder() / "region_saver_one_way_test";
     std::filesystem::remove_all(folder);
     Graph graph;
     OsmData a;
@@ -90,7 +90,7 @@ static void test_save_one_way_across() {
 // save(): a node outside the box is only a linked node, even in the same tile; its own tile is not written, and an
 // edge between two nodes outside is left out.
 static void test_save_outside_box() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_saver_outside_box_test";
+    const std::filesystem::path folder = test_folder() / "region_saver_outside_box_test";
     std::filesystem::remove_all(folder);
     GeospatialRegionSettings settings = region_test_settings();
     settings.min_lat = 35.685;  // only node 102
@@ -121,7 +121,7 @@ static void test_save_outside_box() {
 // save(): returns false, writing nothing, when a node has no OSM id; returns false when a file
 // cannot be written (a file is in the way of the folder).
 static void test_save_refuses() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_saver_refuses_test";
+    const std::filesystem::path folder = test_folder() / "region_saver_refuses_test";
     std::filesystem::remove_all(folder);
     Graph no_osm_id;
     no_osm_id.add_node(35.68, 139.76);

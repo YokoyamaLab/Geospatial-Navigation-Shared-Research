@@ -11,8 +11,11 @@ Needs matplotlib: pip install matplotlib
 
 import json
 import math
+import os
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+os.environ["MPLCONFIGDIR"] = str(ROOT / "build" / "matplotlib")  # its cache, inside the project
 import matplotlib
 
 matplotlib.use("Agg")  # writes the image without opening a window
@@ -20,7 +23,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 
-AREA = Path(__file__).resolve().parents[2] / "data" / "area"  # the area folder of the repo
+AREA = ROOT / "data" / "area"  # the area folder of the repo
 
 # Road classes, drawn from the thinnest to the widest: (highway values, color, width, legend).
 ROADS = [
@@ -41,6 +44,14 @@ MARKED_NODES = {
     ("amenity", "parking"): ("#2471a3", "parking"),
     ("amenity", "bicycle_parking"): ("#28b463", "bicycle parking"),
 }
+
+
+# Returns the real path of `path` (".." and links resolved); stops if it is outside the project.
+def inside_project(path):
+    real = Path(path).resolve()
+    if not real.is_relative_to(ROOT):
+        raise SystemExit(f"{path}: outside the project")
+    return real
 
 
 # Returns (color, width, legend) of an edge from its tags: its road class, railway, or other.
@@ -65,6 +76,7 @@ def node_style(tags):
 # Lists the .json files of `folder` (sorted by name), then asks the number of one in the console; returns its
 # path, or None if there is none or the answer is not one of the numbers.
 def choose(folder):
+    inside_project(folder)
     files = sorted(Path(folder).glob("*.json"))
     if not files:
         print(f"No physical environment in {folder}")
@@ -82,7 +94,7 @@ def choose(folder):
 # Returns the content of a physical environment JSON: nodes {id: (lat, lon, tags)}, edges [(source, target, tags)],
 # title <experiment>_<region>, area box (min_lat, min_lon, max_lat, max_lon).
 def load(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(inside_project(path).read_text(encoding="utf-8"))
     nodes = {n["id"]: (n["lat"], n["lon"], n["tags"]) for n in data["nodes"]}
     edges = [(e["source"], e["target"], e["tags"]) for e in data["edges"]]  # an edge carries the tags of its way
     area = data["area"]
@@ -126,7 +138,7 @@ def draw(nodes, edges, title, box, output):
     axes.set_xlabel("longitude")
     axes.set_ylabel("latitude")
     axes.legend(handles=legend, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8, frameon=False)
-    figure.savefig(output, dpi=200, bbox_inches="tight", facecolor="white")
+    figure.savefig(inside_project(output), dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(figure)
 
 

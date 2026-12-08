@@ -3,6 +3,7 @@ project(GeospatialNavigation LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_compile_definitions(PROJECT_ROOT_DIR="${CMAKE_SOURCE_DIR}")  # src/project_path.hpp: no file access outside
 
 # ---- Libraries -----------------------------------------------------------------------
 # On Windows, with vcpkg:
@@ -81,6 +82,22 @@ target_compile_definitions(main PRIVATE
 # ---- Tests ---------------------------------------------------------------------------
 # One executable per test file. Labels choose what to run, e.g. ctest -L structures -L unit
 enable_testing()
+
+# Tests of project_path.hpp
+add_executable(project_path_unit_test tests/project_path_unit_test.cpp)
+target_include_directories(project_path_unit_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
+add_test(NAME project_path_unit_test COMMAND project_path_unit_test)
+set_tests_properties(project_path_unit_test PROPERTIES LABELS "security;unit")
+
+add_executable(project_path_relation_test tests/project_path_relation_test.cpp)
+target_include_directories(project_path_relation_test PRIVATE ${CMAKE_SOURCE_DIR}/tests)
+target_link_libraries(project_path_relation_test PRIVATE scripts)
+target_compile_definitions(project_path_relation_test PRIVATE TEST_FIXTURES_DIR="${CMAKE_SOURCE_DIR}/tests/GIS/osm_translator/fixtures")
+add_test(NAME project_path_relation_test COMMAND project_path_relation_test)
+set_tests_properties(project_path_relation_test PROPERTIES LABELS "security;relation")
+
+add_test(NAME tests_script_e2e_test COMMAND main tests "gis&echo")
+set_tests_properties(tests_script_e2e_test PROPERTIES LABELS "security;e2e" PASS_REGULAR_EXPRESSION "Not a label: gis&echo")
 
 # Tests of graph.cpp
 add_executable(graph_unit_test tests/Structures/graph/graph_unit_test.cpp)

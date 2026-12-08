@@ -5,11 +5,13 @@
 
 #include <zlib.h>
 
+#include "project_path.hpp"
+
 namespace geospatial {
 
 // Returns the JSON of `file`, compressed (.gz) or not; throws "file: problem" if it cannot be opened or is not valid JSON.
 nlohmann::json GenericLoader::read_json(const std::filesystem::path& file) const {
-    const gzFile in = gzopen(file.string().c_str(), "rb");
+    const gzFile in = gzopen(inside_project(file).string().c_str(), "rb");
     if (in == nullptr) throw std::runtime_error(file.string() + ": cannot open the file");
     std::string text;
     std::string part(1'000'000, '\0');

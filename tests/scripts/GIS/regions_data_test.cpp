@@ -2,6 +2,7 @@
 // data/regions. Reads the whole OSM file: run it alone, after osm_to_graph, with "main tests data".
 
 #include "Readers/geospatial_region_reader.hpp"
+#include "project_path.hpp"
 #include "test_support.hpp"
 
 #include <osmium/io/any_input.hpp>
@@ -21,7 +22,7 @@ using Tile = std::pair<std::int64_t, std::int64_t>;  // row, col
 static std::set<Tile> expected_tiles(const std::filesystem::path& osm_file, const GeospatialRegionSettings& settings) {
     std::set<Tile> tiles;
     Tile last;
-    osmium::io::Reader reader(osm_file.string(), osmium::osm_entity_bits::node);
+    osmium::io::Reader reader(inside_project(osm_file).string(), osmium::osm_entity_bits::node);
     while (const osmium::memory::Buffer buffer = reader.read())
         for (const osmium::Node& node : buffer.select<osmium::Node>()) {
             if (!node.location().valid()) continue;

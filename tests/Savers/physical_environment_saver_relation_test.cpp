@@ -23,7 +23,7 @@ static void test_read_then_save() {
         "edge_length": true, "edge_osm_id": false, "edge_tags": [], "edge_meta": false, "edge_relations": false,
         "node_position": true, "node_osm_id": false, "node_tags": [], "node_meta": false, "node_relations": false
     })")).read();
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "physical_environment_saver_relation_test";
+    const std::filesystem::path folder = test_folder() / "physical_environment_saver_relation_test";
     std::filesystem::remove_all(folder);
     const PhysicalEnvironmentSaver saver(folder, settings);
     CHECK(saver.save(full_environment()));

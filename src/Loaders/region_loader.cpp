@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "project_path.hpp"
+
 namespace geospatial {
 
 // Returns the OSM data of one element read from its JSON.
@@ -52,7 +54,7 @@ Graph RegionLoader::load(double min_lat, double min_lon, double max_lat, double 
     for (std::int64_t row = first_row; row <= last_row; ++row)
         for (std::int64_t col = first_col; col <= last_col; ++col) {
             const std::filesystem::path file = tile_file(row, col);
-            if (std::filesystem::exists(file)) tiles.push_back(read_json(file));
+            if (std::filesystem::exists(inside_project(file))) tiles.push_back(read_json(file));
         }
 
     Graph graph;

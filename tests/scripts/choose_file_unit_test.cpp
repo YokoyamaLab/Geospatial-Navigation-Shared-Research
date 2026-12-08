@@ -21,7 +21,7 @@ static std::filesystem::path choose(const std::filesystem::path& folder, const s
 // choose_file(): lists the .json files sorted by name, numbered from 1, and returns the one typed; refuses 0, a
 // number past the list, a word, nothing typed; says so when the folder is empty or missing.
 static void test_choose_file() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "choose_file_test";
+    const std::filesystem::path folder = test_folder() / "choose_file_test";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "sub.json");  // a folder, not a file
     for (const char* name : {"b.json", "a.json", "notes.txt"}) std::ofstream(folder / name) << "{}";

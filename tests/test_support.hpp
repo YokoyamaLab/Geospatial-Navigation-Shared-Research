@@ -1,9 +1,17 @@
 #ifndef TEST_SUPPORT_HPP
 #define TEST_SUPPORT_HPP
 
+#include <filesystem>
 #include <iostream>
 
 // Minimal test helpers shared by every test executable (no external framework).
+
+// Returns the folder of the files written by the tests, inside the project.
+inline std::filesystem::path test_folder() {
+    const std::filesystem::path folder = PROJECT_ROOT_DIR "/build/test_files";
+    std::filesystem::create_directories(folder);
+    return folder;
+}
 
 // Returns the number of failed checks so far.
 inline int& test_failures() {

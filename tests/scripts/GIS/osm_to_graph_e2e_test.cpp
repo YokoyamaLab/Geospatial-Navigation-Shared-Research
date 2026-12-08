@@ -20,7 +20,7 @@ using namespace geospatial;
 
 // Returns a new empty test data folder `name` holding OSM/tiny.osm.pbf (fixtures of the OSM translator).
 static std::filesystem::path data_folder(const std::string& name) {
-    const std::filesystem::path data = std::filesystem::temp_directory_path() / name;
+    const std::filesystem::path data = test_folder() / name;
     std::filesystem::remove_all(data);
     std::filesystem::create_directories(data / "OSM");
     std::filesystem::create_directories(data / "query");

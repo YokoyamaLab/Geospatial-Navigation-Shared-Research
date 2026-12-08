@@ -30,7 +30,7 @@ static void test_file() {
 // save(): writes one file starting with the header "area", then every node and every edge with every field
 // (an edge with its source); returns false when the file cannot be written (a file is in the way of the folder).
 static void test_save() {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "physical_environment_saver_test";
+    const std::filesystem::path folder = test_folder() / "physical_environment_saver_test";
     std::filesystem::remove_all(folder);
     const PhysicalEnvironmentSaver saver(folder, basic_test());
     CHECK(saver.save(full_environment()));
