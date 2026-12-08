@@ -11,8 +11,7 @@ using namespace geospatial;
 
 // Returns the JSON of the tile file `name` (e.g. "53_139") saved in `folder` with tiles of 40x60.
 static nlohmann::json tile(const std::filesystem::path& folder, const std::string& name) {
-    std::ifstream in(folder / "40x60" / (name + ".json"));
-    return nlohmann::json::parse(in);
+    return read_tile(folder / "40x60" / (name + ".json.gz"));
 }
 
 // Returns the OSM ids found in the list `list` of a tile ("nodes", "ways" or "relations").
@@ -33,7 +32,7 @@ static void test_save() {
 
     std::set<std::string> files;
     for (const auto& entry : std::filesystem::directory_iterator(folder / "40x60")) files.insert(entry.path().filename().string());
-    CHECK(files == (std::set<std::string>{"-1_-1.json", "52_135.json", "53_139.json", "53_140.json", "54_139.json"}));
+    CHECK(files == (std::set<std::string>{"-1_-1.json.gz", "52_135.json.gz", "53_139.json.gz", "53_140.json.gz", "54_139.json.gz"}));
 
     const nlohmann::json tokyo = tile(folder, "53_139");
     CHECK(ids(tokyo, "nodes") == (std::set<std::int64_t>{101, 102}));
@@ -110,7 +109,7 @@ static void test_save_outside_box() {
 
     std::set<std::string> files;
     for (const auto& entry : std::filesystem::directory_iterator(folder / "40x60")) files.insert(entry.path().filename().string());
-    CHECK(files == (std::set<std::string>{"53_139.json"}));
+    CHECK(files == (std::set<std::string>{"53_139.json.gz"}));
     const nlohmann::json tokyo = tile(folder, "53_139");
     CHECK(ids(tokyo, "nodes") == (std::set<std::int64_t>{102}));
     CHECK(ids(tokyo, "linked_nodes") == (std::set<std::int64_t>{101, 103, 104}));

@@ -25,7 +25,7 @@ public:
     Graph load(double min_lat, double min_lon, double max_lat, double max_lon) const;
 
 private:
-    // Returns the file of the tile at (row, col): <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json
+    // Returns the file of the tile at (row, col): <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json.gz
     std::filesystem::path tile_file(std::int64_t row, std::int64_t col) const;
 
     std::filesystem::path folder_;

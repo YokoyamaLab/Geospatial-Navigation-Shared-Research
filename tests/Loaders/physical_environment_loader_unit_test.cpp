@@ -53,7 +53,7 @@ static void test_load() {
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "40x60");
     const std::string meta = R"({"version": 1, "changeset": 0, "timestamp": 0, "uid": 0, "user": "", "visible": true})";
-    std::ofstream(folder / "40x60" / "53_139.json") << R"({
+    std::ofstream(folder / "40x60" / "53_139.json.gz") << R"({
         "nodes": [{"osm_id": 1, "lat": 35.68, "lon": 139.76, "tags": {}, "meta": )" + meta + R"(, "relations": []},
                   {"osm_id": 2, "lat": 35.69, "lon": 139.77, "tags": {}, "meta": )" + meta + R"(, "relations": []}],
         "linked_nodes": [{"osm_id": 3, "lat": 35.70, "lon": 140.10, "tags": {}, "meta": )" + meta + R"(, "relations": []}],
@@ -71,7 +71,7 @@ static void test_load() {
     const PhysicalEnvironment::Edge& edge = environment.edges().begin()->second;
     CHECK(edge.length_m == 1100.0 && edge.osm_way_id == 9 && edge.tags.at("highway") == "primary");
 
-    std::ofstream(folder / "40x60" / "53_139.json") << "{ broken";
+    std::ofstream(folder / "40x60" / "53_139.json.gz") << "{ broken";
     CHECK_THROWS(loader.load(35.6, 139.7, 35.75, 139.8), std::runtime_error);
 }
 

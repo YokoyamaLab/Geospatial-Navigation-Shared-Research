@@ -23,7 +23,7 @@ static void write_tiles(const std::filesystem::path& folder) {
     const std::string node_102 = R"({"osm_id": 102, "lat": 35.69, "lon": 139.77, "tags": {}, "meta": )" + meta + R"(, "relations": []})";
     const std::string crossing = R"({"source": 102, "target": 103, "length_m": 30000.0, "way": 900},
                   {"source": 103, "target": 102, "length_m": 30000.0, "way": 900})";
-    std::ofstream(folder / "40x60" / "53_139.json") << R"({
+    std::ofstream(folder / "40x60" / "53_139.json.gz") << R"({
         "nodes": [{"osm_id": 101, "lat": 35.68, "lon": 139.76, "tags": {"highway": "traffic_signals"}, "meta": )" + meta + R"(, "relations": []},
                   )" + node_102 + R"(],
         "linked_nodes": [{"osm_id": 103, "lat": 35.70, "lon": 140.10, "tags": {"name": "copy"}, "meta": )" + meta + R"(, "relations": []}],
@@ -33,7 +33,7 @@ static void write_tiles(const std::filesystem::path& folder) {
                   {"source": 102, "target": 999, "length_m": 10.0, "way": 900}],
         "ways": [)" + way + R"(],
         "relations": [)" + relation + R"(]})";
-    std::ofstream(folder / "40x60" / "53_140.json") << R"({
+    std::ofstream(folder / "40x60" / "53_140.json.gz") << R"({
         "nodes": [{"osm_id": 103, "lat": 35.70, "lon": 140.10, "tags": {"name": "home"}, "meta": )" + meta + R"(, "relations": []}],
         "linked_nodes": [)" + node_102 + R"(],
         "edges": [)" + crossing + R"(],
@@ -81,7 +81,7 @@ static void test_load() {
 
     CHECK(loader.load(-10.0, -10.0, -9.0, -9.0).nodes().empty());
 
-    std::ofstream(folder / "40x60" / "53_139.json") << "{ broken";
+    std::ofstream(folder / "40x60" / "53_139.json.gz") << "{ broken";
     CHECK_THROWS(loader.load(35.60, 139.60, 35.80, 139.90), std::runtime_error);
 }
 

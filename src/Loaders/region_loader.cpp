@@ -33,11 +33,11 @@ static OsmData osm_from_json(const nlohmann::json& json) {
 RegionLoader::RegionLoader(const std::filesystem::path& folder, const GeospatialRegionSettings& settings)
     : folder_(folder), settings_(settings) {}
 
-// Returns the file of the tile at (row, col): <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json
+// Returns the file of the tile at (row, col): <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json.gz
 std::filesystem::path RegionLoader::tile_file(std::int64_t row, std::int64_t col) const {
     std::ostringstream grid;
     grid << settings_.tile_lat_minutes << "x" << settings_.tile_lon_minutes;
-    return folder_ / grid.str() / (std::to_string(row) + "_" + std::to_string(col) + ".json");
+    return folder_ / grid.str() / (std::to_string(row) + "_" + std::to_string(col) + ".json.gz");
 }
 
 // Returns the graph of every tile touched by the box (degrees) and of their linked nodes; a tile with no

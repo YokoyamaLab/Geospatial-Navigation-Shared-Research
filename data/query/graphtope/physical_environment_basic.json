@@ -1,0 +1,27 @@
+{
+    "script": "physical_environment",
+    "version": 1,
+    "experiment": "basic",
+    "region": "tokyo_station",
+    "min_lat": 35.676,
+    "min_lon": 139.761,
+    "max_lat": 35.688,
+    "max_lon": 139.773,
+    "edges": [
+        "highway=motorway", "highway=motorway_link", "highway=trunk", "highway=trunk_link",
+        "highway=primary", "highway=primary_link", "highway=secondary", "highway=secondary_link",
+        "highway=tertiary", "highway=tertiary_link", "highway=unclassified", "highway=residential",
+        "highway=living_street", "highway=service"
+    ],
+    "nodes": ["amenity=parking", "amenity=bicycle_parking"],
+    "edge_length": true,
+    "edge_osm_id": true,
+    "edge_tags": ["highway", "name", "maxspeed", "oneway", "lanes"],
+    "edge_meta": false,
+    "edge_relations": false,
+    "node_position": true,
+    "node_osm_id": true,
+    "node_tags": ["*"],
+    "node_meta": false,
+    "node_relations": false
+}

@@ -3,6 +3,7 @@
 #include "GIS/osm_translator.hpp"
 #include "Loaders/region_loader.hpp"
 #include "Savers/region_saver.hpp"
+#include "Savers/region_test_graph.hpp"
 #include "scripts/GIS/osm_to_graph.hpp"
 #include "test_support.hpp"
 
@@ -49,9 +50,9 @@ static const std::string around_station = R"("min_lat": 35.675, "min_lon": 139.7
 static void test_osm_to_graph() {
     const std::filesystem::path data = data_folder("osm_to_graph_e2e_test");
     CHECK(osm_to_graph(data, query(data, "tiny.json", "tiny.osm.pbf", around_station)));
-    const std::filesystem::path tile = data / "regions" / "40x60" / "53_139.json";
+    const std::filesystem::path tile = data / "regions" / "40x60" / "53_139.json.gz";
     CHECK(std::filesystem::exists(tile));
-    const nlohmann::json json = nlohmann::json::parse(std::ifstream(tile));
+    const nlohmann::json json = read_tile(tile);
     CHECK(ids(json, "nodes") == (std::set<std::int64_t>{1, 2, 3, 4}));
     CHECK(json.at("linked_nodes").empty());
     CHECK(json.at("edges").size() == 6);
@@ -64,7 +65,7 @@ static void test_osm_to_graph_box() {
     const std::filesystem::path data = data_folder("osm_to_graph_box_e2e_test");
     const std::string without_4 = R"("min_lat": 35.679, "min_lon": 139.759, "max_lat": 35.6815, "max_lon": 139.7615)";
     CHECK(osm_to_graph(data, query(data, "without_4.json", "tiny.osm.pbf", without_4)));
-    const nlohmann::json json = nlohmann::json::parse(std::ifstream(data / "regions" / "40x60" / "53_139.json"));
+    const nlohmann::json json = read_tile(data / "regions" / "40x60" / "53_139.json.gz");
     CHECK(ids(json, "nodes") == (std::set<std::int64_t>{1, 2, 3}));
     CHECK(ids(json, "linked_nodes") == (std::set<std::int64_t>{4}));
     CHECK(json.at("edges").size() == 6);
@@ -87,8 +88,8 @@ static void test_osm_to_graph_two_queries() {
     CHECK(osm_to_graph(data, north));
 
     const std::filesystem::path tiles = data / "regions" / "2.14089x60";
-    const nlohmann::json south_tile = nlohmann::json::parse(std::ifstream(tiles / "999_139.json"));
-    const nlohmann::json north_tile = nlohmann::json::parse(std::ifstream(tiles / "1000_139.json"));
+    const nlohmann::json south_tile = read_tile(tiles / "999_139.json.gz");
+    const nlohmann::json north_tile = read_tile(tiles / "1000_139.json.gz");
     CHECK(ids(south_tile, "nodes") == (std::set<std::int64_t>{1, 2, 3}));
     CHECK(ids(north_tile, "nodes") == (std::set<std::int64_t>{4}));
 
@@ -114,12 +115,12 @@ static void test_osm_to_graph_all_earth() {
         "tile_lat_minutes": 5, "tile_lon_minutes": 7.5, "min_lat": -90, "min_lon": -180, "max_lat": 90, "max_lon": 180})";
     CHECK(osm_to_graph(data, earth));
 
-    const std::map<std::string, std::int64_t> expected{{"428_1118.json", 1},  {"428_1119.json", 2},  {"416_1084.json", 3},
-                                                       {"-283_-374.json", 4}, {"488_-593.json", 5},  {"1080_1440.json", 6},
-                                                       {"-1080_-1440.json", 7}};
+    const std::map<std::string, std::int64_t> expected{
+        {"428_1118.json.gz", 1}, {"428_1119.json.gz", 2},  {"416_1084.json.gz", 3},    {"-283_-374.json.gz", 4},
+        {"488_-593.json.gz", 5}, {"1080_1440.json.gz", 6}, {"-1080_-1440.json.gz", 7}};
     std::map<std::string, std::int64_t> written;
     for (const auto& entry : std::filesystem::directory_iterator(data / "regions" / "5x7.5")) {
-        const nlohmann::json tile = nlohmann::json::parse(std::ifstream(entry.path()));
+        const nlohmann::json tile = read_tile(entry.path());
         CHECK(tile.at("nodes").size() == 1);
         written[entry.path().filename().string()] = tile.at("nodes").at(0).at("osm_id").get<std::int64_t>();
     }
@@ -129,7 +130,7 @@ static void test_osm_to_graph_all_earth() {
 static std::map<std::string, nlohmann::json> sorted_tiles(const std::filesystem::path& folder) {
     std::map<std::string, nlohmann::json> tiles;
     for (const auto& entry : std::filesystem::directory_iterator(folder)) {
-        nlohmann::json tile = nlohmann::json::parse(std::ifstream(entry.path()));
+        nlohmann::json tile = read_tile(entry.path());
         for (nlohmann::json& list : tile) std::sort(list.begin(), list.end());
         tiles[entry.path().filename().string()] = tile;
     }

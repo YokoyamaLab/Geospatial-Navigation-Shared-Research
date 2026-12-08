@@ -11,7 +11,7 @@ namespace geospatial {
 // Every loader inherits from it.
 class GenericLoader {
 protected:
-    // Returns the JSON of `file`; throws "file: problem" if it cannot be opened or is not valid JSON.
+    // Returns the JSON of `file`, compressed (.gz) or not; throws "file: problem" if it cannot be opened or is not valid JSON.
     nlohmann::json read_json(const std::filesystem::path& file) const;
 };
 

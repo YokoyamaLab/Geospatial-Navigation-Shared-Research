@@ -1,0 +1,11 @@
+{
+    "script": "geospatial_region",
+    "version": 1,
+    "osm_file": "kanto-261203.osm.pbf",
+    "min_lat": 35.672,
+    "min_lon": 139.757,
+    "max_lat": 35.692,
+    "max_lon": 139.777,
+    "tile_lat_minutes": 40,
+    "tile_lon_minutes": 60
+}

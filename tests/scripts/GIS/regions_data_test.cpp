@@ -53,7 +53,7 @@ static void test_every_tile_is_there() {
         const std::set<Tile> tiles = expected_tiles(data / "OSM" / settings.osm_file, settings);
         std::size_t missing = 0;
         for (const auto& [row, col] : tiles) {
-            const std::string file = std::to_string(row) + "_" + std::to_string(col) + ".json";
+            const std::string file = std::to_string(row) + "_" + std::to_string(col) + ".json.gz";
             if (std::filesystem::exists(data / "regions" / grid.str() / file)) continue;
             std::cout << "missing: " << grid.str() << "/" << file << "\n";
             ++missing;

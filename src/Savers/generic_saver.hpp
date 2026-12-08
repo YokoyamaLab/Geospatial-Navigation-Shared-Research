@@ -11,7 +11,7 @@ namespace geospatial {
 // Every saver inherits from it.
 class GenericSaver {
 protected:
-    // Writes `json` into `file`, creating its folders; returns true if everything was written.
+    // Writes `json` into `file`, creating its folders, compressed if it ends with .gz; returns true if everything was written.
     bool write_json(const std::filesystem::path& file, const nlohmann::json& json) const;
 };
 

@@ -4,6 +4,12 @@
 #include "Readers/geospatial_region_reader.hpp"
 #include "Structures/graph.hpp"
 
+#include <filesystem>
+#include <string>
+
+#include <nlohmann/json.hpp>
+#include <zlib.h>
+
 // Small graph for the tests of the region saver and loader, with tiles of 40 x 60 minutes:
 //   tile 53_139: nodes 101, 102     tile 53_140: node 103     tile 54_139: node 104
 //   tile 52_135: node 105 (Osaka), alone: no edge, no way, no relation
@@ -85,6 +91,16 @@ inline geospatial::GeospatialRegionSettings region_test_settings() {
     settings.max_lat = 90;
     settings.max_lon = 180;
     return settings;
+}
+
+// Returns the JSON of a .json.gz tile; fails to parse if the file is missing or not compressed.
+inline nlohmann::json read_tile(const std::filesystem::path& file) {
+    const gzFile in = gzopen(file.string().c_str(), "rb");
+    std::string text;
+    for (int c = gzgetc(in); c != -1; c = gzgetc(in)) text += static_cast<char>(c);
+    const bool compressed = gzdirect(in) == 0;
+    gzclose(in);
+    return nlohmann::json::parse(compressed ? text : "");
 }
 
 #endif  // TESTS_SAVERS_REGION_TEST_GRAPH_HPP

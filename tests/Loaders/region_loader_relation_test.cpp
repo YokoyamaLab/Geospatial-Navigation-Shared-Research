@@ -7,6 +7,7 @@
 
 #include <map>
 #include <set>
+#include <stdexcept>
 #include <tuple>
 
 using namespace geospatial;
@@ -104,9 +105,20 @@ static void test_save_then_load_south_west() {
     CHECK(nodes_of(south_west).size() == 1 && nodes_of(south_west).contains(106));
 }
 
+// save() then load() of a tile cut in the middle: throws instead of giving a part of the tile.
+static void test_save_then_load_cut_tile() {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "region_relation_cut_test";
+    std::filesystem::remove_all(folder);
+    CHECK(RegionSaver(folder, region_test_settings()).save(region_test_graph()));
+    const std::filesystem::path tile = folder / "40x60" / "53_139.json.gz";
+    std::filesystem::resize_file(tile, std::filesystem::file_size(tile) / 2);
+    CHECK_THROWS(RegionLoader(folder, region_test_settings()).load(35.60, 139.60, 35.80, 139.90), std::runtime_error);
+}
+
 int main() {
     RUN(test_save_then_load_all);
     RUN(test_save_then_load_one_tile);
     RUN(test_save_then_load_south_west);
+    RUN(test_save_then_load_cut_tile);
     return test_report();
 }

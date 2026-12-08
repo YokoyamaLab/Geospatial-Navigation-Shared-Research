@@ -32,8 +32,8 @@ bool osm_to_graph(const std::filesystem::path& data, const std::filesystem::path
     const Path temporary = data / "OSM" / "temporary";
     std::filesystem::remove_all(temporary);
     const std::vector<OsmZone> zones =
-        sort_by_zone(data / "OSM" / settings.osm_file, box, zone_minutes(settings.tile_lat_minutes, 40),
-                     zone_minutes(settings.tile_lon_minutes, 60), temporary, max_bytes);  // 40 x 60: JIS 1st mesh
+        sort_by_zone(data / "OSM" / settings.osm_file, box, zone_minutes(settings.tile_lat_minutes, 20),
+                     zone_minutes(settings.tile_lon_minutes, 30), temporary, max_bytes);  // a quarter of the JIS 1st mesh
 
     bool saved = true;
     for (std::size_t i = 0; i < zones.size() && saved; ++i) {

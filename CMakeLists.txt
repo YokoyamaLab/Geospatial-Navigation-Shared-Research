@@ -11,7 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(nlohmann_json CONFIG REQUIRED)                      # Readers, Savers, Loaders: JSON
 find_path(OSMIUM_INCLUDE_DIR osmium/version.hpp REQUIRED)        # GIS: libosmium (headers only)
 find_path(PROTOZERO_INCLUDE_DIR protozero/version.hpp REQUIRED)  # GIS: used by libosmium for .pbf
-find_package(ZLIB REQUIRED)                                      # GIS: .pbf and .gz files
+find_package(ZLIB REQUIRED)                                      # GIS: .pbf and .gz files; Savers, Loaders: .json.gz
 find_package(BZip2 REQUIRED)                                     # GIS: .bz2 files
 find_package(EXPAT REQUIRED)                                     # GIS: .osm files (XML)
 find_package(Threads REQUIRED)                                   # GIS: libosmium reads in a thread
@@ -50,7 +50,7 @@ add_library(savers
     src/Savers/region_saver.cpp
     src/Savers/physical_environment_saver.cpp)
 target_include_directories(savers PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(savers PUBLIC graph physical_environment readers)
+target_link_libraries(savers PUBLIC graph physical_environment readers ZLIB::ZLIB)
 
 # ---- Loaders: read the structures back from data/ --------------------------------------
 add_library(loaders
@@ -58,7 +58,7 @@ add_library(loaders
     src/Loaders/region_loader.cpp
     src/Loaders/physical_environment_loader.cpp)
 target_include_directories(loaders PUBLIC ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(loaders PUBLIC graph physical_environment readers)
+target_link_libraries(loaders PUBLIC graph physical_environment readers ZLIB::ZLIB)
 
 # ---- Scripts: every .cpp of scripts/, found at each build
 file(GLOB_RECURSE SCRIPT_FILES CONFIGURE_DEPENDS scripts/*.cpp)

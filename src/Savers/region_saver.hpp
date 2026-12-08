@@ -9,10 +9,10 @@
 
 namespace geospatial {
 
-// Saves a Graph into the tiles of a region folder (data/regions), one JSON file per tile, following the
-// settings of the geospatial region reader: <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json, with
+// Saves a Graph into the tiles of a region folder (data/regions), one compressed JSON file per tile, following the
+// settings of the geospatial region reader: <folder>/<lat minutes>x<lon minutes>/<row>_<col>.json.gz, with
 // row = floor(lat * 60 / tile_lat_minutes) and col = floor(lon * 60 / tile_lon_minutes).
-// With 40 x 60 (JIS 1st mesh), Tokyo is 40x60/53_139.json.
+// With 40 x 60 (JIS 1st mesh), Tokyo is 40x60/53_139.json.gz.
 // A tile holds its nodes, and in "linked_nodes" a copy of the nodes of other tiles linked to them by an edge;
 // an edge crossing two tiles is in both, so a tile alone keeps every connection of its nodes.
 // A node outside the box of the settings is only a linked node: its own tile is not written.

@@ -106,8 +106,8 @@ static void test_two_queries_to_physical_environment() {
     const std::filesystem::path north = write_query(data, "north.json", tiles + R"("min_lat": 35.6816, "max_lat": 35.683})");
     CHECK(osm_to_graph(data, south));
     CHECK(osm_to_graph(data, north));
-    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "999_139.json"));
-    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "1000_139.json"));
+    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "999_139.json.gz"));
+    CHECK(std::filesystem::exists(data / "regions" / "2.14089x60" / "1000_139.json.gz"));
 
     const std::string area = R"("min_lat": 35.679, "min_lon": 139.759, "max_lat": 35.683, "max_lon": 139.763)";
     const std::string both = R"("highway=residential", "railway=rail")";

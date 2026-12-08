@@ -1,0 +1,11 @@
+{
+    "script": "geospatial_region",
+    "version": 1,
+    "osm_file": "planet-261130.osm.pbf",
+    "min_lat": 31.75,
+    "min_lon": -125,
+    "max_lat": 51.24999995,
+    "max_lon": -110.50000005,
+    "tile_lat_minutes": 5,
+    "tile_lon_minutes": 7.5
+}

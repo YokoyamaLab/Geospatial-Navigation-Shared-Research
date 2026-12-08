@@ -77,7 +77,7 @@ std::filesystem::path RegionSaver::tile_file(double lat, double lon) const {
     grid << settings_.tile_lat_minutes << "x" << settings_.tile_lon_minutes;
     const auto row = static_cast<std::int64_t>(std::floor(lat * 60 / settings_.tile_lat_minutes));
     const auto col = static_cast<std::int64_t>(std::floor(lon * 60 / settings_.tile_lon_minutes));
-    return folder_ / grid.str() / (std::to_string(row) + "_" + std::to_string(col) + ".json");
+    return folder_ / grid.str() / (std::to_string(row) + "_" + std::to_string(col) + ".json.gz");
 }
 
 // Writes `graph` into the tiles of its nodes inside the box (a tile already there is replaced);
